@@ -3,19 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Продаж авто в Україні онлайн — CARFORSALE.UA | Авторинок</title>
-<meta name="description" content="Продайте авто швидко: реклама в Instagram, Facebook, TikTok, Telegram і 25 групах партнерів. 2,27 млн+ підписників, охоплення до 87 млн. Онлайн авторинок України, оплата після публікації.">
+<title>Продаж авто через соцмережі в Україні | CARFORSALE.UA</title>
+<meta name="description" content="Продаж авто через Instagram, Facebook, TikTok і Telegram без посередників. Охоплення до 87 млн переглядів. Оплата від 350 грн лише після публікації.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://carforsaleua.com/">
 <meta property="og:site_name" content="CARFORSALE.UA">
-<meta property="og:title" content="CARFORSALE.UA — продайте авто швидше й вигідніше">
+<meta property="og:title" content="Продаж авто через соцмережі в Україні без посередників | CARFORSALE.UA">
 <meta property="og:locale" content="uk_UA">
 <meta property="og:description" content="Онлайн авторинок України: 2,27 млн+ підписників, охоплення до 87 млн, оплата після публікації.">
-<meta property="og:image" content="https://carforsaleua.com/assets/logo.png">
+<meta property="og:image" content="https://carforsaleua.com/assets/hero.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Продаж авто через соцмережі в Україні | CARFORSALE.UA">
+<meta name="twitter:image" content="https://carforsaleua.com/assets/hero.webp">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="canonical" href="https://carforsaleua.com/">
 <link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet">
@@ -46,12 +50,26 @@
    },
    "address": {
     "@type": "PostalAddress",
+    "streetAddress": "вул. Соборна",
+    "addressLocality": "Рівне",
+    "addressRegion": "Рівненська область",
+    "postalCode": "33000",
     "addressCountry": "UA"
    },
+   "hasMap": "https://maps.google.com/?q=CARFORSALE.UA",
    "sameAs": [
     "https://www.instagram.com/carforsale.ua_online/",
     "https://www.facebook.com/people/Carforsaleua/61557268495368/",
-    "https://www.tiktok.com/@car.forsale"
+    "https://www.tiktok.com/@car.forsale",
+    "https://t.me/carforsaleua"
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {"@type":"Question","name":"Коли потрібно платити за розміщення авто?","acceptedAnswer":{"@type":"Answer","text":"Після того, як ми опублікували оголошення й надіслали вам посилання. Ви перевіряєте, і лише тоді оплачуєте."}},
+    {"@type":"Question","name":"На який термін публікується оголошення?","acceptedAnswer":{"@type":"Answer","text":"Без обмеження в днях. Оголошення залишається в рекламі до продажу автомобіля."}},
+    {"@type":"Question","name":"Чи є посередники?","acceptedAnswer":{"@type":"Answer","text":"Ні. Покупці дзвонять напряму власнику, номер вказано на банері."}}
    ]
   }
  ]
@@ -80,7 +98,7 @@ nav{display:flex;align-items:center;gap:22px}.brand img{height:46px;width:auto}.
 .hero{position:relative;min-height:640px;padding:120px 0 50px;overflow:hidden;display:flex;align-items:center}
 .hero .im{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%}.hero::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,7,7,.82) 0%,rgba(7,7,7,.4) 40%,transparent 68%),linear-gradient(0deg,#070707 0%,transparent 24%)}
 #smoke{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.hero .w{position:relative;z-index:2;width:100%}.hero .tx{max-width:700px}.hero h1 .l1{white-space:nowrap}
+.hero .w{position:relative;z-index:2;width:100%}.hero .tx{max-width:700px}.hero h1{font-size:clamp(26px,3.9vw,54px);overflow-wrap:break-word}.hero h1 .l1{white-space:normal}
 .pill{display:inline-flex;gap:8px;border:1px solid rgba(225,29,42,.7);color:var(--r2);padding:7px 16px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:22px;background:rgba(10,10,10,.5)}
 .hero p{color:#ddd;font-size:15.5px;margin:20px 0 28px;max-width:500px}.cta{display:flex;gap:12px;flex-wrap:wrap}
 .kp{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--ln);background:#0b0b0b;position:relative;z-index:3}
@@ -275,7 +293,7 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:900px){.pt-grid{grid-template-columns:repeat(2,1fr);gap:10px}.pt-grid:not(.open) .pc:nth-child(n+5){display:none}.pc{padding:12px;gap:8px}.pc-logo{width:42px;height:42px}.pc h3{font-size:13px}.pc-f{font-size:11px}.pc p{font-size:12px;-webkit-line-clamp:2}.pc .btn{width:100%;padding:8px 6px;font-size:12px}.bm-i{font-size:18px;padding-right:44px}.bm-i::after{right:18px}.lpart{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pc{opacity:1;transform:none;transition:none}.bm-tr{animation:none;flex-wrap:wrap;justify-content:center;width:auto}.bm-m{-webkit-mask-image:none;mask-image:none}.bm::before{animation:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style>
+.il{padding:56px 0;border-top:1px solid #222}.il h2{font-size:clamp(22px,3vw,32px);margin-bottom:10px}.il p{color:#a9a9b4;margin:0 0 18px}.il-n{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0}.il-n a{color:#a9a9b4;text-decoration:none}.il-n a:hover{color:#fff}.il-big a{border:1px solid #333;border-radius:99px;padding:9px 18px;color:#fff}.il-big a:hover{border-color:#e11d2a}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -287,7 +305,7 @@ body:has(dialog[open]){overflow:hidden}
 
 <header id="hd"><nav class="w">
  <a href="#top" class="brand" aria-label="CARFORSALE.UA"><img src="assets/logo.png" alt="" width="46" height="46"><span>CAR<b>FOR</b>SALE.UA</span></a>
- <div class="links" id="lk"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a></div>
+ <div class="links" id="lk"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a><a href="/cars/">Каталог авто</a></div>
  <a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b2 sm nav-t mgr" data-href="link.manager" data-k="btn.manager_nav">Написати менеджеру</a>
  <a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.nav_sell" data-k="btn.sell">Продати авто</a>
  <button class="burger" id="bg" aria-label="Меню">☰</button>
@@ -299,7 +317,7 @@ body:has(dialog[open]){overflow:hidden}
  <canvas id="smoke" aria-hidden="true"></canvas>
  <div class="w"><div class="tx">
   <span class="pill" data-k="hero.pill">◆ Онлайн продаж автомобілів в Україні</span>
-  <h1><span class="l1" data-k="hero.h1a">Продайте авто</span><br><span class="red"><span data-k="hero.h1b">швидше й</span><br><span data-k="hero.h1c">вигідніше</span></span></h1>
+  <h1><span class="l1" data-k="hero.h1a">Продаж авто через соцмережі</span><br><span class="red"><span data-k="hero.h1b">в Україні</span><br><span data-k="hero.h1c">без посередників</span></span></h1>
   <p data-k="hero.text" data-tpl="Розміщуємо ваше оголошення на 4 тематичних майданчиках та до {groups} групах партнерів. Загальна аудиторія — понад {subs} підписників і охоплення до {reach} переглядів по всій Україні.">Розміщуємо ваше оголошення на 4 тематичних майданчиках та до 25 групах партнерів. Загальна аудиторія — понад 2,27 млн підписників і охоплення до 87 млн переглядів по всій Україні.</p>
   <div class="cta"><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1" data-href="link.hero_sell" data-k="hero.cta1">＋ Розмістити оголошення</a><a href="#cars" class="btn b2" data-k="hero.cta2">Дізнатися більше →</a></div>
  </div></div>
@@ -316,7 +334,7 @@ body:has(dialog[open]){overflow:hidden}
  <a class="btn b2 sm" target="_blank" rel="noopener" href="https://www.instagram.com/carforsale.ua_online/" data-href="link.instagram" data-k="cars.btn">Переглянути всі авто →</a>
 </div>
 <div class="rail" id="rail"></div></section>
-<dialog id="lb"><button class="x" id="cx" aria-label="Закрити">✕</button><img id="li" alt=""><div class="lbi"><b id="lt"></b><small id="ls"></small><div id="ld" class="ld"></div><button type="button" class="btn b2 sm" id="lh" hidden>Де розміщено</button><div id="lpart" class="lpart" hidden></div></div><div class="lbb cta"><button class="btn b2 sm" id="lp" aria-label="Попереднє">←</button><a class="btn b1 sm" id="lc" href="#">Зателефонувати</a><button class="btn b2 sm" id="ln" aria-label="Наступне">→</button></div></dialog>
+<dialog id="lb"><button class="x" id="cx" aria-label="Закрити">✕</button><img id="li" alt=""><div class="lbi"><b id="lt"></b><small id="ls"></small><div id="ld" class="ld"></div><a class="btn b2 sm" id="lu" href="#" hidden>Сторінка авто</a><button type="button" class="btn b2 sm" id="lh" hidden>Де розміщено</button><div id="lpart" class="lpart" hidden></div></div><div class="lbb cta"><button class="btn b2 sm" id="lp" aria-label="Попереднє">←</button><a class="btn b1 sm" id="lc" href="#">Зателефонувати</a><button class="btn b2 sm" id="ln" aria-label="Наступне">→</button></div></dialog>
 <dialog id="pfd"><button class="x" id="pfx" aria-label="Закрити">✕</button><img id="pfi" alt="Скріншот статистики"></dialog>
 
 <section id="how" class="how"><img class="bg" src="assets/steps-bg.webp" alt="" loading="lazy"><div class="w hw">
@@ -406,9 +424,9 @@ body:has(dialog[open]){overflow:hidden}
 
 <section id="brands" class="bm" hidden><p class="bm-t" data-k="brands.title">Авто популярних марок на нашому майданчику</p><div class="bm-m"><div class="bm-tr" id="bmTr"></div></div></section>
 
-<footer><div class="w"><div class="ft"><img src="assets/logo.png" alt="CARFORSALE.UA"><div class="links"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a></div>
+<section class="il"><div class="w"><h2>Де ми публікуємо оголошення про продаж авто</h2><p>Обирайте майданчик і дізнавайтесь деталі: охоплення, формат публікації та вартість.</p><nav class="il-n il-big" aria-label="Розділи сайту"><a href="/cars/">Каталог авто</a><a href="/prodazh-avto-instagram/">Продаж авто в Instagram</a><a href="/prodazh-avto-facebook/">Продаж авто у Facebook</a><a href="/prodazh-avto-telegram/">Продаж авто в Telegram</a><a href="/prodazh-avto-tiktok/">Продаж авто в TikTok</a><a href="/tariffs/">Тарифи</a><a href="/about/">Про нас</a></nav></div></section><footer><div class="w"><div class="ft"><img src="assets/logo.png" alt="CARFORSALE.UA"><div class="links"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a></div>
  <div class="cta"><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b2 sm" data-href="link.manager" data-k="btn.manager_foot">Зв’язатися з менеджером</a><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.footer_sell" data-k="btn.sell">Продати авто</a></div></div>
- <div class="fb"><span>© <span id="yr"></span> CARFORSALE.UA. Всі права захищені. · <a href="mailto:carforsaleua@gmail.com" data-href="link.email" data-k="link.email">carforsaleua@gmail.com</a></span><span data-k="footer.region">Працюємо по всій Україні 🇺🇦</span>
+ <nav class="il-n" aria-label="Розділи сайту"><a href="/cars/">Каталог авто</a><a href="/prodazh-avto-instagram/">Продаж авто в Instagram</a><a href="/prodazh-avto-facebook/">Продаж авто у Facebook</a><a href="/prodazh-avto-telegram/">Продаж авто в Telegram</a><a href="/prodazh-avto-tiktok/">Продаж авто в TikTok</a><a href="/tariffs/">Тарифи</a><a href="/about/">Про нас</a></nav><div class="fb"><span>© <span id="yr"></span> CARFORSALE.UA. Всі права захищені. · <a href="mailto:carforsaleua@gmail.com" data-href="link.email" data-k="link.email">carforsaleua@gmail.com</a></span><span data-k="footer.region">Працюємо по всій Україні 🇺🇦</span>
  <div class="so"><a href="https://www.tiktok.com/@car.forsale" target="_blank" rel="noopener" aria-label="TikTok" data-href="link.tiktok">TT</a><a href="https://www.instagram.com/carforsale.ua_online/" target="_blank" rel="noopener" aria-label="Instagram" data-href="link.instagram">IG</a><a href="https://www.facebook.com/people/Carforsaleua/61557268495368/" target="_blank" rel="noopener" aria-label="Facebook" data-href="link.facebook">f</a></div></div></div></footer>
 
 <script src="config.js"></script>
@@ -428,11 +446,11 @@ let CARS=[
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id),rail=$('rail'),lb=$('lb');let cur=0;
 const draw=()=>{rail.innerHTML=CARS.map((c,k)=>`<button class="car" data-k="${k}" aria-label="${esc(c.n)}, ${esc(c.p)}, ${esc(c.c)}"><img src="${esc(c.img)}" alt="${esc(c.n)}" ${k>2?'loading="lazy"':''}></button>`).join('')};draw();
-let PL={};
+let PL={},PG={};fetch('/cars/pages.json').then(r=>r.ok?r.json():{}).then(j=>{PG=j}).catch(()=>{});
 function fmtD(t){if(!t)return'';t=String(t).replace(/\s*(?:✅|✔️|☑️)/g,m=>'\n'+m.trim()).replace(/\s*(?:✨|📝)/g,m=>'\n\n'+m.trim()).replace(/^\n+/,'');return t.split('\n').map(l=>{l=l.trim();const h=l.match(/^((?:✨|📝)[^:]*:)\s*(.+)$/);if(h)return`<div class="h">${esc(h[1])}</div><div>${esc(h[2])}</div>`;return l?`<div${/^(✨|📝)/.test(l)?' class="h"':''}>${esc(l)}</div>`:'<div class="sp"></div>'}).join('')}
 function show(k){cur=(k+CARS.length)%CARS.length;const c=CARS[cur];$('li').src=c.img;$('li').alt=c.n;$('lt').textContent=`${c.n} · ${c.p}`;$('ls').textContent=`Продаж у м. ${c.c}`;$('ld').innerHTML=fmtD(c.d);
  const pl=(c.id&&PL[c.id])||[];$('lh').hidden=!pl.length;$('lh').classList.remove('on');$('lh').textContent=`Де розміщено (${pl.length})`;$('lpart').hidden=true;
- $('lpart').innerHTML=pl.map(p=>{const mainLink=okU(p.link)?` href="${esc(p.link)}" target="_blank" rel="noopener"`:'';const postBtn=okU(p.post_url)?`<a class="lp-post" href="${esc(p.post_url)}" target="_blank" rel="noopener">До посту ↗</a>`:'';return `<div class="lp-wrap"><a class="lp"${mainLink}>${p.logo?`<img src="${esc(p.logo)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(p.name)}</b>${p.followers?`<small>${esc(p.followers)}</small>`:''}</span></a>${postBtn}</div>`}).join('');$('lc').href='tel:'+c.t;$('lc').textContent='Зателефонувати '+c.o}
+ $('lpart').innerHTML=pl.map(p=>{const mainLink=okU(p.link)?` href="${esc(p.link)}" target="_blank" rel="noopener"`:'';const postBtn=okU(p.post_url)?`<a class="lp-post" href="${esc(p.post_url)}" target="_blank" rel="noopener">До посту ↗</a>`:'';return `<div class="lp-wrap"><a class="lp"${mainLink}>${p.logo?`<img src="${esc(p.logo)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(p.name)}</b>${p.followers?`<small>${esc(p.followers)}</small>`:''}</span></a>${postBtn}</div>`}).join('');$('lu').hidden=!PG[c.id];if(PG[c.id])$('lu').href=PG[c.id];$('lc').href='tel:'+c.t;$('lc').textContent='Зателефонувати '+c.o}
 rail.onclick=e=>{const b=e.target.closest('.car');if(b){show(+b.dataset.k);lb.showModal()}};
 $('cx').onclick=()=>lb.close();$('lp').onclick=()=>show(cur-1);$('ln').onclick=()=>show(cur+1);lb.onclick=e=>{if(e.target===lb)lb.close()};
 let sx=0;lb.addEventListener('touchstart',e=>sx=e.touches[0].clientX);lb.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)show(cur+(d<0?1:-1))});
