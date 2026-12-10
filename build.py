@@ -26,7 +26,7 @@ header b{font-size:20px;margin-right:auto}nav a{margin-right:16px;text-decoratio
 h1{font-size:clamp(26px,4vw,40px);line-height:1.15}h2{margin-top:32px}.bc{color:var(--m);font-size:14px}.bc a{color:var(--m)}.btn{display:inline-block;background:var(--r);color:#fff;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:700;margin:6px 8px 6px 0}
 .btn.o{background:none;border:1px solid #444}img{max-width:100%;height:auto;border-radius:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.c{background:#131316;border-radius:14px;padding:12px;text-decoration:none}
 .c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.k{color:var(--m)}"""
-NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/faq/", "Питання"), ("/about/", "Про нас")]
+NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання"), ("/about/", "Про нас")]
 def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
     url = SITE + path; img = img or SITE + "/assets/hero.webp"
     bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][1])
@@ -93,6 +93,48 @@ def services():
     page(p, "Про CARFORSALE.UA — онлайн авторинок України", "CARFORSALE.UA — український проєкт продажу авто через соцмережі. Засновник Роман Драпак. Бізнес розташований у Рівному.", "Про CARFORSALE.UA",
          "<p>Проєкт український і розвивається своїми силами. Засновник — Роман Драпак. Ми будуємо чесну альтернативу великим авторинкам: без прихованих комісій і посередників.</p><p>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні.</p>" + partners_html() + CTA, [(p, "Про нас")]); yield p
 
+
+ART_DATE = "2026-12-10"
+ARTICLES = [
+ ("yak-prodaty-avto-bez-perekupiv", "Як продати авто без перекупників: покроковий план", "Як продати авто самостійно й не потрапити на перекупів: ціна, документи, опис, перевірка покупця та безпечна угода.", "Як продати авто без перекупників",
+  "<p>Перекупи пишуть першими й просять знижку «на місці». Щоб продати авто за справедливу ціну напряму, потрібна підготовка. Ось покроковий план.</p>"
+  "<h2>1. Визначте ціну за ринком</h2><p>Знайдіть 5-10 схожих авто (марка, рік, пробіг, стан) і порівняйте ціни. Закладайте невеликий запас на торг, але не завищуйте суму вдвічі: такі оголошення ігнорують.</p>"
+  "<h2>2. Підготуйте документи</h2><p>Перевірте техпаспорт, документи на власність і відсутність обтяжень. Покупці охочіше телефонують, коли в описі зазначено, що документи в порядку.</p>"
+  "<h2>3. Чесно опишіть авто</h2><p>Вкажіть рік, пробіг, двигун, коробку, комплектацію, стан і що вже замінено. Чесний опис відсіює тих, хто приїде «просто подивитись» і поторгуватись.</p>"
+  "<h2>4. Зробіть якісні фото</h2><p>Це половина успіху. Про зйомку читайте в статті <a href=\"/blog/yak-sfotografuvaty-avto-dlya-prodazhu/\">Як сфотографувати авто для продажу</a>.</p>"
+  "<h2>5. Розмістіть оголошення там, де вас побачать</h2><p>Чим більше людей побачить авто, тим швидше з'явиться покупець. Ми публікуємо оголошення в Instagram, Facebook, TikTok, Telegram і у партнерських спільнотах, а покупці дзвонять напряму власнику. Деталі: <a href=\"/tariffs/\">тарифи</a>.</p>"
+  "<h2>6. Безпечна угода</h2><p>Зустрічайтесь у людному місці, не передавайте документи до оплати, договір купівлі-продажу оформлюйте у сервісному центрі МВС. Остерігайтесь тих, хто просить передоплату або надсилає чужі посилання.</p>"),
+ ("yak-sfotografuvaty-avto-dlya-prodazhu", "Як сфотографувати авто для продажу: 10 порад", "Як зробити фото авто, які продають: світло, ракурси, салон, двигун і чесне фото недоліків. Прості поради без дорогої техніки.", "Як сфотографувати авто для продажу",
+  "<p>Хороші фото збільшують кількість дзвінків. Дорога камера не потрібна, вистачить телефону й години вільного часу.</p>"
+  "<h2>Підготовка</h2><ul><li>Помийте авто й пропилососьте салон.</li><li>Приберіть з салону особисті речі.</li><li>Оберіть нейтральне тло: чистий двір, паркінг, зелень.</li></ul>"
+  "<h2>Світло</h2><p>Найкраще знімати вранці або ввечері, коли сонце м'яке. Уникайте прямого південного сонця, воно дає відблиски й різкі тіні.</p>"
+  "<h2>Обов'язкові ракурси</h2><ul><li>Спереду під кутом 45° та ззаду під кутом 45°.</li><li>Збоку, на весь профіль.</li><li>Салон: передні сидіння, задній ряд, панель приладів із пробігом.</li><li>Багажник, двигун, колеса й диски.</li></ul>"
+  "<h2>Чесність</h2><p>Сфотографуйте подряпини чи сколи. Покупець, який побачив недолік на фото, не торгуватиметься через нього на місці.</p>"
+  "<h2>Формат</h2><p>Знімайте горизонтально, без фільтрів і рамок. Після цього <a href=\"/prodazh-avto-instagram/\">розмістіть авто в Instagram</a> або в інших соцмережах через CARFORSALE.UA.</p>"),
+ ("yak-prodaty-avto-cherez-instagram", "Як продати авто через Instagram в Україні", "Як продати авто через Instagram: формат публікації, фото, опис, ціна, контакти й що дає розміщення на великій тематичній сторінці.", "Як продати авто через Instagram",
+  "<p>Instagram давно став майданчиком, де шукають авто: покупці гортають стрічку й одразу бачать фото та ціну. Ось що важливо.</p>"
+  "<h2>Що має бути в публікації</h2><ul><li>Чітке фото й назва авто.</li><li>Рік, пробіг, двигун, коробка, стан.</li><li>Ціна й місто.</li><li>Прямий номер телефону власника.</li></ul>"
+  "<h2>Чому важлива велика сторінка</h2><p>На своїй сторінці без підписників оголошення майже ніхто не побачить. Наш акаунт carforsale.ua_online має 25,6 тис. підписників, а оголошення бачать ще й у інших наших майданчиках і в партнерських спільнотах. Детальніше: <a href=\"/prodazh-avto-instagram/\">продаж авто через Instagram</a>.</p>"
+  "<h2>Скільки це коштує</h2><p>Від 350 ₴, причому оплата лише після публікації, коли ми надіслали вам посилання на пост. Реклама триває до продажу. Усі тарифи на сторінці <a href=\"/tariffs/\">Тарифи</a>.</p>"
+  "<h2>Як розмістити</h2><p>Напишіть менеджеру в <a href=\"https://t.me/Mr_carforsale\">Telegram</a> або подайте заявку на головній сторінці: надішліть фото й короткий опис, решту ми зробимо самі.</p>"),
+]
+def blog():
+    page_links = []
+    for slug, title, desc, h1, body in ARTICLES:
+        p = f"/blog/{slug}/"
+        sch = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc, "datePublished": ART_DATE, "dateModified": ART_DATE, "inLanguage": "uk",
+               "mainEntityOfPage": SITE + p, "image": SITE + "/assets/hero.webp", "author": {"@type": "Organization", "name": "CARFORSALE.UA", "url": SITE + "/"},
+               "publisher": {"@type": "Organization", "name": "CARFORSALE.UA", "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo.png"}}}
+        page(p, f"{title} | CARFORSALE.UA", desc, h1, f'<p class="k">Автор: CARFORSALE.UA · Опубліковано <time datetime="{ART_DATE}">10.12.2026</time></p>{body}{CTA}', [("/blog/", "Блог"), (p, h1)], sch)
+        page_links.append((p, h1, desc)); yield p
+    p = "/blog/"
+    page(p, "Блог про продаж авто: поради та інструкції | CARFORSALE.UA", "Корисні статті про те, як продати авто без перекупників, сфотографувати його та розмістити оголошення в соцмережах.", "Блог про продаж авто",
+         "".join(f'<h2><a href="{u}">{e(t)}</a></h2><p>{e(d)}</p>' for u, t, d in page_links), [(p, "Блог")]); yield p
+def reviews():
+    p = "/reviews/"; R = cached("r", "reviews", "select=name,stars,text&active=eq.true&order=sort.asc,id.desc")
+    body = "".join(f"<h2>{e(r['name'])} {'★' * min(5, max(1, r.get('stars') or 5))}</h2><p>«{e(r['text'])}»</p>" for r in R) or "<p>Відгуки зʼявляться незабаром.</p>"
+    page(p, "Відгуки клієнтів CARFORSALE.UA про продаж авто", "Реальні відгуки клієнтів, які продали авто через CARFORSALE.UA. Читайте й залишайте свої відгуки.", "Відгуки клієнтів", body + '<p><a class="btn o" href="https://www.google.com/maps/search/?api=1&query=Carforsale.ua+Рівне">Відгуки в Google Maps</a></p>' + CTA, [(p, "Відгуки")]); yield p
+
 def cars_pages(cars):
     urls, cards = [], []
     for c in cars:
@@ -113,6 +155,6 @@ def cars_pages(cars):
 
 if __name__ == "__main__":
     cars = load_cars(); shutil.rmtree(os.path.join(OUT, "cars"), ignore_errors=True)  # видалені авто зникають
-    urls = ["/"] + list(services()) + cars_pages(cars); today = datetime.date.today().isoformat()
+    urls = ["/"] + list(services()) + list(blog()) + list(reviews()) + cars_pages(cars); today = datetime.date.today().isoformat()
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     print(f"OK: {len(cars)} авто, {len(urls)} URL у sitemap")
