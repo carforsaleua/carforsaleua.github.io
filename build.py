@@ -20,6 +20,7 @@ def get(table, q, must=False):
         return []
 def load_cars(): return get("cars", "select=id,title,price,city,phone,owner,description,image&active=eq.true&order=sort.asc,id.desc", must=True)
 
+GTAG = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K22G6B4P"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());</script>'
 CSS = """:root{color-scheme:dark;--r:#e11d2a;--m:#a9a9b4}*{box-sizing:border-box}body{margin:0;background:#0a0a0b;color:#fff;font:16px/1.6 Inter,system-ui,sans-serif}
 a{color:#fff}header,footer{padding:16px 5%;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:1px solid #222}footer{border:0;border-top:1px solid #222;color:var(--m);margin-top:48px}
 header b{font-size:20px;margin-right:auto}nav a{margin-right:16px;text-decoration:none;color:var(--m)}nav a:hover{color:#fff}main{max-width:920px;margin:0 auto;padding:24px 5%}
@@ -32,7 +33,7 @@ def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
     bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][1])
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (u, n) in enumerate([("/", "Головна")] + crumbs)]}] + ([schema] if schema else [])
     d = os.path.join(OUT, path.strip("/")); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="uk"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="uk"><head>{GTAG}<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:locale" content="uk_UA"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.png"><style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
