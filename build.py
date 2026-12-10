@@ -29,13 +29,13 @@ h1{font-size:clamp(26px,4vw,40px);line-height:1.15}h2{margin-top:32px}.bc{color:
 .c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.k{color:var(--m)}"""
 NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання"), ("/about/", "Про нас")]
 def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
-    url = SITE + path; img = img or SITE + "/assets/hero.webp"
+    url = SITE + path; img = img or SITE + "/assets/og.jpg"
     bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][1])
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (u, n) in enumerate([("/", "Головна")] + crumbs)]}] + ([schema] if schema else [])
     d = os.path.join(OUT, path.strip("/")); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="uk"><head>{GTAG}<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:locale" content="uk_UA"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:locale" content="uk_UA"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.png"><style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
 <header><b><a href="/" style="text-decoration:none">CAR<span style="color:var(--r)">FOR</span>SALE.UA</a></b><nav>{''.join(f'<a href="{u}">{n}</a>' for u, n in NAV)}</nav></header>
 <main><p class="bc">{bc}</p><h1>{e(h1)}</h1>{body}</main>
@@ -124,7 +124,7 @@ def blog():
     for slug, title, desc, h1, body in ARTICLES:
         p = f"/blog/{slug}/"
         sch = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc, "datePublished": ART_DATE, "dateModified": ART_DATE, "inLanguage": "uk",
-               "mainEntityOfPage": SITE + p, "image": SITE + "/assets/hero.webp", "author": {"@type": "Organization", "name": "CARFORSALE.UA", "url": SITE + "/"},
+               "mainEntityOfPage": SITE + p, "image": SITE + "/assets/og.jpg", "author": {"@type": "Organization", "name": "CARFORSALE.UA", "url": SITE + "/"},
                "publisher": {"@type": "Organization", "name": "CARFORSALE.UA", "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo.png"}}}
         page(p, f"{title} | CARFORSALE.UA", desc, h1, f'<p class="k">Автор: CARFORSALE.UA · Опубліковано <time datetime="{ART_DATE}">10.12.2026</time></p>{body}{CTA}', [("/blog/", "Блог"), (p, h1)], sch)
         page_links.append((p, h1, desc)); yield p
