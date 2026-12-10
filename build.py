@@ -41,6 +41,24 @@ def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
 <footer><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a></span></footer></body></html>""")
     return path
 
+
+_C = {}
+def cached(k, table, q):
+    if k not in _C: _C[k] = get(table, q)
+    return _C[k]
+okurl = lambda u: str(u or "").startswith("http")
+def partners_html():
+    P = cached("p", "partners", "select=id,name,link,followers,description&active=eq.true&order=sort.asc,id.asc")
+    if not P: return ""
+    cards = "".join(f'<div class="c"><b>{e(p["name"])}</b>' + (f'<span>{e(p["followers"])} підписників</span>' if p.get("followers") else "") + (f'<p class="k">{e(p["description"])}</p>' if p.get("description") else "") + (f'<a href="{e(p["link"])}" target="_blank" rel="noopener">Сторінка партнера ↗</a>' if okurl(p.get("link")) else "") + "</div>" for p in P)
+    return f'<h2>Наші партнери</h2><p>Ми співпрацюємо з тематичними авто-сторінками й групами партнерів у соцмережах. Ваше оголошення публікується не лише на наших майданчиках, а й у {len(P)} партнерських спільнотах із загальною аудиторією понад 2,27 млн підписників. Партнерські сторінки можна відкрити й перевірити самостійно.</p><div class="g">{cards}</div>'
+def where_html(cid):
+    P = {p["id"]: p for p in cached("p", "partners", "select=id,name,link,followers,description&active=eq.true&order=sort.asc,id.asc")}
+    R = [x for x in cached("cp", "car_partners", "select=car_id,partner_id,post_url") if x.get("car_id") == cid and (x.get("partner_id") in P)]
+    if not R: return ""
+    li = "".join(f'<li>{e(P[x["partner_id"]]["name"])}' + (f' — <a href="{e(x["post_url"])}" target="_blank" rel="noopener">пост ↗</a>' if okurl(x.get("post_url")) else "") + "</li>" for x in R)
+    return f"<h2>Де розміщено оголошення</h2><ul>{li}</ul>"
+
 CTA = '<p><a class="btn" href="https://t.me/Mr_carforsale">Розмістити оголошення</a><a class="btn o" href="/tariffs/">Тарифи</a></p>'
 SERV = {  # (path, title, desc, h1, [(h2, text)], крихта)
  "instagram": ("Instagram", "25,6 тис. підписників", "Instagram-сторінка carforsale.ua_online має 25,6 тис. підписників і близько 1,4 млн переглядів за 30 днів."),
@@ -53,7 +71,7 @@ def services():
         p = f"/prodazh-avto-{k}/"
         body = (f"<p>{e(extra)} Ми беремо на себе банер і публікацію: ви надсилаєте фото й опис, а покупці телефонують напряму власнику.</p>"
                 f"<h2>Як ми продаємо авто через {name}</h2><p>Оголошення виходить у форматі, який підходить саме для {name}, з номером телефону, ціною та містом. Реклама триває до продажу авто, ліміту днів немає.</p>"
-                "<h2>Скільки це коштує</h2><p>Від 350 ₴. Оплата лише після того, як ми опублікували оголошення й надіслали вам посилання.</p>" + CTA +
+                "<h2>Скільки це коштує</h2><p>Від 350 ₴. Оплата лише після того, як ми опублікували оголошення й надіслали вам посилання.</p>" + partners_html() + CTA +
                 '<h2>Інші майданчики</h2><p>' + ' · '.join(f'<a href="/prodazh-avto-{o}/">{SERV[o][0]}</a>' for o in SERV if o != k) + ' · <a href="/cars/">Авто в продажу</a></p>')
         page(p, f"Продаж авто через {name} в Україні | CARFORSALE.UA", f"Продаж авто через {name} без посередників: {fact}. Оплата від 350 грн лише після публікації.", f"Продаж авто через {name} без посередників", body, [(p, f"Продаж через {name}")])
         yield p
@@ -65,7 +83,7 @@ def services():
          (tb or "<ul><li><b>350 ₴</b> — 4 тематичні майданчики</li><li><b>+150 ₴</b> — ще 10 груп партнерів</li><li><b>+150 ₴</b> — ще 15 груп і сайт</li></ul>") + "<p>Ви платите лише після публікації, коли ми надіслали вам посилання. Реклама триває до продажу авто.</p>" + CTA, [(p, "Тарифи")]); yield p
     p = "/about/"
     page(p, "Про CARFORSALE.UA — онлайн авторинок України", "CARFORSALE.UA — український проєкт продажу авто через соцмережі. Засновник Роман Драпак. Бізнес розташований у Рівному.", "Про CARFORSALE.UA",
-         "<p>Проєкт український і розвивається своїми силами. Засновник — Роман Драпак. Ми будуємо чесну альтернативу великим авторинкам: без прихованих комісій і посередників.</p><p>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні.</p>" + CTA, [(p, "Про нас")]); yield p
+         "<p>Проєкт український і розвивається своїми силами. Засновник — Роман Драпак. Ми будуємо чесну альтернативу великим авторинкам: без прихованих комісій і посередників.</p><p>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні.</p>" + partners_html() + CTA, [(p, "Про нас")]); yield p
 
 def cars_pages(cars):
     urls, cards = [], []
@@ -75,7 +93,7 @@ def cars_pages(cars):
         ph = re.sub(r"[^\d+]", "", str(c.get("phone") or "")); city = re.sub(r"\s*\(.*", "", str(c.get("city") or "")).replace("м.", "").strip()
         txt = "".join(f"<p>{e(l)}</p>" for l in str(c.get("description") or "").split("\n") if l.strip())
         short = re.sub(r"\s+", " ", str(c.get("description") or ""))[:110].strip()
-        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p><b>{e(c.get("price"))}</b> · {e(c.get("city"))}</p>{txt}'
+        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p><b>{e(c.get("price"))}</b> · {e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
                 f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p>')
         sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}} if pr else None
         page(p, f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
