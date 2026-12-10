@@ -26,7 +26,7 @@ header b{font-size:20px;margin-right:auto}nav a{margin-right:16px;text-decoratio
 h1{font-size:clamp(26px,4vw,40px);line-height:1.15}h2{margin-top:32px}.bc{color:var(--m);font-size:14px}.bc a{color:var(--m)}.btn{display:inline-block;background:var(--r);color:#fff;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:700;margin:6px 8px 6px 0}
 .btn.o{background:none;border:1px solid #444}img{max-width:100%;height:auto;border-radius:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.c{background:#131316;border-radius:14px;padding:12px;text-decoration:none}
 .c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.k{color:var(--m)}"""
-NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/about/", "Про нас")]
+NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/faq/", "Питання"), ("/about/", "Про нас")]
 def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
     url = SITE + path; img = img or SITE + "/assets/hero.webp"
     bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][1])
@@ -81,6 +81,14 @@ def services():
     tb = "".join(f"<h2>{e(t['name'])} — {e(fill(t.get('price')))}</h2><p class='k'>{e(fill(t.get('subtitle')))}</p><ul>" + "".join(f"<li>{e(x.strip().lstrip('+').strip())}</li>" for x in fill(t.get('features')).split("\n") if x.strip()) + "</ul>" for t in T)
     page(p, "Тарифи на продаж авто в соцмережах — від 350 грн | CARFORSALE.UA", "Скільки коштує реклама авто в Instagram, Facebook, TikTok і Telegram: від 350 грн, оплата тільки після публікації.", "Тарифи на розміщення авто",
          (tb or "<ul><li><b>350 ₴</b> — 4 тематичні майданчики</li><li><b>+150 ₴</b> — ще 10 груп партнерів</li><li><b>+150 ₴</b> — ще 15 груп і сайт</li></ul>") + "<p>Ви платите лише після публікації, коли ми надіслали вам посилання. Реклама триває до продажу авто.</p>" + CTA, [(p, "Тарифи")]); yield p
+    p = "/faq/"
+    S2 = {r["key"]: r["value"] for r in cached("s", "settings", "select=key,value")}
+    f2 = lambda t: re.sub(r"\{(\w+)\}", lambda m: str(S2.get(m.group(1), "")), str(t or ""))
+    F = [(f2(r["question"]), f2(r["answer"])) for r in cached("f", "faq", "select=question,answer&active=eq.true&order=sort.asc,id.asc") if r.get("question")]
+    if F:
+        fs = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in F]}
+        page(p, "Питання та відповіді про продаж авто в соцмережах | CARFORSALE.UA", "Відповіді на часті питання: коли платити, на який термін публікується оголошення, хто дзвонить покупцям і чим відрізняються тарифи.", "Питання та відповіді",
+             "".join(f"<h2>{e(q)}</h2><p>{e(a)}</p>" for q, a in F) + CTA, [(p, "Питання")], fs); yield p
     p = "/about/"
     page(p, "Про CARFORSALE.UA — онлайн авторинок України", "CARFORSALE.UA — український проєкт продажу авто через соцмережі. Засновник Роман Драпак. Бізнес розташований у Рівному.", "Про CARFORSALE.UA",
          "<p>Проєкт український і розвивається своїми силами. Засновник — Роман Драпак. Ми будуємо чесну альтернативу великим авторинкам: без прихованих комісій і посередників.</p><p>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні.</p>" + partners_html() + CTA, [(p, "Про нас")]); yield p
