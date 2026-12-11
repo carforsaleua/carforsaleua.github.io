@@ -47,8 +47,8 @@ const sb=supabase.createClient(CFG.url||'https://x.supabase.co',CFG.key||'x');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)};
 
 /* --- фото: стиснення й завантаження --- */
-async function upload(file,pre=''){const bmp=await createImageBitmap(file),w=Math.min(1280,bmp.width),h=Math.round(bmp.height*w/bmp.width),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
- const tb=(t,q)=>new Promise(r=>c.toBlob(r,t,q));let b=await tb('image/webp',.82);if(b.type!=='image/webp')b=await tb('image/jpeg',.86);
+async function upload(file,pre=''){const bmp=await createImageBitmap(file),k=Math.min(1,1000/bmp.width,1100/bmp.height),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
+ const tb=(t,q)=>new Promise(r=>c.toBlob(r,t,q));let b=await tb('image/webp',.82);if(b.type!=='image/webp')b=await tb('image/jpeg',.74);
  const name=pre+Date.now()+'-'+Math.random().toString(36).slice(2,7)+(b.type==='image/webp'?'.webp':'.jpg');
  const{error}=await sb.storage.from('banners').upload(name,b,{contentType:b.type});if(error)throw error;
  return sb.storage.from('banners').getPublicUrl(name).data.publicUrl}
