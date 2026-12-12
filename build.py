@@ -21,25 +21,59 @@ def get(table, q, must=False):
 def load_cars(): return get("cars", "select=id,title,price,city,phone,owner,description,image&active=eq.true&order=sort.asc,id.desc", must=True)
 
 GTAG = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K22G6B4P"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());</script>'
-CSS = """:root{color-scheme:dark;--r:#e11d2a;--m:#a9a9b4}*{box-sizing:border-box}body{margin:0;background:#0a0a0b;color:#fff;font:16px/1.6 Inter,system-ui,sans-serif}
-a{color:#fff}header,footer{padding:16px 5%;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-bottom:1px solid #222}footer{border:0;border-top:1px solid #222;color:var(--m);margin-top:48px}
-header b{font-size:20px;margin-right:auto}nav a{margin-right:16px;text-decoration:none;color:var(--m)}nav a:hover{color:#fff}main{max-width:920px;margin:0 auto;padding:24px 5%}
-h1{font-size:clamp(26px,4vw,40px);line-height:1.15}h2{margin-top:32px}.bc{color:var(--m);font-size:14px}.bc a{color:var(--m)}.btn{display:inline-block;background:var(--r);color:#fff;padding:12px 22px;border-radius:99px;text-decoration:none;font-weight:700;margin:6px 8px 6px 0}
-.btn.o{background:none;border:1px solid #444}img{max-width:100%;height:auto;border-radius:12px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.c{background:#131316;border-radius:14px;padding:12px;text-decoration:none}
-.c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.k{color:var(--m)}"""
+CSS = """:root{color-scheme:dark;--r:#e11d2a;--m:#a9a9b4;--ln:#232326}*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#070707;color:#fff;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#fff}img{max-width:100%;height:auto;border-radius:16px}.w{max-width:1100px;margin:0 auto;padding:0 20px}
+.hd{position:sticky;top:0;z-index:20;background:rgba(7,7,7,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.hd .w{display:flex;align-items:center;gap:16px;min-height:76px;max-width:1260px;flex-wrap:nowrap}
+.br{display:flex;align-items:center;gap:12px;text-decoration:none;font:italic 800 22px Montserrat,Inter,sans-serif;margin-right:0}.br img{border-radius:50%;flex:none;width:46px;height:46px}.br{flex:none}.hd nav{margin-left:auto}.br i{color:var(--r)}
+.hd nav{display:flex;gap:16px;align-items:center}.hd nav a,.dd>button{color:#d9d9de;text-decoration:none;font:600 14.5px Inter,sans-serif;background:none;border:0;cursor:pointer;padding:0}
+.hd nav a:hover,.dd:hover>button{color:#fff}.dd{position:relative}.dm{display:none;position:absolute;top:100%;left:-14px;padding-top:14px}
+.dd:hover .dm,.dd:focus-within .dm{display:block}.dm div{background:#111114;border:1px solid var(--ln);border-radius:14px;padding:10px 6px;min-width:200px}
+.dm a{display:block;padding:8px 14px}.btn{display:inline-block;background:linear-gradient(180deg,#f0252f,#c4121d);color:#fff!important;padding:12px 24px;border-radius:99px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 8px 26px rgba(225,29,42,.35);margin:6px 8px 6px 0;border:1px solid transparent}
+.btn.o{background:none;border-color:#7a1119;box-shadow:none}.btn:hover{filter:brightness(1.1)}.hd .btn{margin:0;padding:10px 20px;font-size:14px}
+.hero{padding:52px 0 40px;border-bottom:1px solid var(--ln);background:radial-gradient(900px 420px at 88% -15%,rgba(225,29,42,.30),transparent 62%),radial-gradient(600px 320px at 0 110%,rgba(225,29,42,.12),transparent 70%)}
+.bc{color:var(--m);font-size:14px;margin:0 0 18px}.bc a{color:var(--m);text-decoration:none}.bc a:hover{color:#fff}
+.tag{display:inline-block;border:1px solid #6a1119;color:#ff5560;border-radius:99px;padding:6px 16px;font-weight:700;font-size:13px}
+h1{font:italic 800 clamp(26px,4.4vw,50px)/1.08 Montserrat,Inter,sans-serif;text-transform:uppercase;margin:18px 0 14px;overflow-wrap:break-word}
+.lead{color:#cfcfd6;font-size:18px;max-width:780px;margin:0}main.w{padding:34px 20px 8px}main>p,main>ul{max-width:800px}
+h2{font:800 clamp(22px,3vw,30px)/1.2 Montserrat,Inter,sans-serif;margin:38px 0 12px}h2 a{text-decoration:none}
+main ul{list-style:none;padding:0}main li{position:relative;padding:7px 0 7px 26px}main li:before{content:"";position:absolute;left:0;top:17px;width:9px;height:9px;border-radius:50%;background:var(--r)}
+.k{color:var(--m)}.g,.g2{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.c,.card{display:block;background:#111114;border:1px solid var(--ln);border-radius:18px;padding:16px;text-decoration:none;transition:border-color .2s,transform .2s}.card{padding:24px}
+a.c:hover,.card:hover{border-color:#7a1119;transform:translateY(-2px)}.c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.card h2{margin-top:0}.c p{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 10px}.st{background:#0f0f12;border:1px solid var(--ln);border-radius:16px;padding:16px}
+.st b{display:block;font:800 24px Montserrat,sans-serif;color:#fff}.st span{color:var(--m);font-size:13px}.pr{font:800 28px Montserrat,sans-serif;margin:6px 0}
+details.fq{border-bottom:1px solid var(--ln);padding:18px 0;max-width:800px}details.fq summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+details.fq summary::-webkit-details-marker{display:none}details.fq summary:after{content:"+";color:var(--r);font-size:24px;line-height:1}details[open].fq summary:after{content:"\\00d7"}details.fq p{color:#cfcfd6;margin:12px 0 0}
+.cta{margin:60px 0 0;border:1px solid #6a1119;border-radius:28px;padding:48px 22px;text-align:center;background:radial-gradient(620px 240px at 50% 0,rgba(225,29,42,.28),transparent 70%),#0d0d10}
+.cta h2{margin:0 0 10px}.cta p{color:#cfcfd6;margin:0 auto 18px;max-width:560px}
+footer{margin-top:56px;border-top:1px solid var(--ln);padding:30px 0 40px;color:var(--m);font-size:14px}footer .w{display:flex;flex-direction:column;gap:14px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}footer nav a{color:var(--m);text-decoration:none}footer nav a:hover,footer a:hover{color:#fff}
+@media(max-width:1180px){.hd .btn.o{display:none}}@media(max-width:860px){.hd .w{gap:10px;padding:10px 20px;flex-wrap:wrap}.hd nav{margin-left:0}.br{margin-right:auto;font-size:18px;gap:9px}.br img{width:38px;height:38px}.hd .btn{padding:9px 16px;font-size:13px}.hd nav{order:3;width:100%;overflow-x:auto;gap:16px;padding:4px 0 8px;white-space:nowrap}.dd>button{display:none}
+.dm{display:block!important;position:static;padding:0}.dm div{display:flex;gap:16px;background:none;border:0;padding:0;min-width:0}.dm a{padding:0}.hd .btn.o{display:none}.hero{padding:34px 0 28px}}"""
 NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання"), ("/about/", "Про нас")]
-def page(path, title, desc, h1, body, crumbs, schema=None, img=None):
+FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap"
+SOC = [("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok")]
+HNAV = '<a href="/cars/">Каталог</a><span class="dd"><button type="button">Соцмережі ▾</button><span class="dm"><div>' + "".join(f'<a href="{u}">{n}</a>' for u, n in SOC) + '</div></span></span><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки</a><a href="/faq/">Питання</a><a href="/about/">Про нас</a>'
+FNAV = "".join(f'<a href="{u}">{n}</a>' for u, n in [("/cars/", "Каталог авто")] + [(u, "Продаж авто в " + n) for u, n in SOC] + [("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання та відповіді"), ("/about/", "Про нас")])
+STATS = '<div class="stats"><div class="st"><b>2,27 млн</b><span>Підписників</span></div><div class="st"><b>87 МЛН+</b><span>Охоплення</span></div><div class="st"><b>350₴</b><span>Оплата після публікації</span></div><div class="st"><b>100%</b><span>Без посередників</span></div></div>'
+def page(path, title, desc, h1, body, crumbs, schema=None, img=None, lead=None, tag="Онлайн продаж автомобілів в Україні"):
     url = SITE + path; img = img or SITE + "/assets/og.jpg"
-    bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + (" › " if len(crumbs) > 1 else "") + e(crumbs[-1][1])
+    bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + " › " + e(crumbs[-1][1])
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (u, n) in enumerate([("/", "Головна")] + crumbs)]}] + ([schema] if schema else [])
+    if lead is None: lead = "" if re.match(r"^/cars/\d", path) else desc
     d = os.path.join(OUT, path.strip("/")); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="uk"><head>{GTAG}<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:locale" content="uk_UA"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/favicon.png"><style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header><b><a href="/" style="text-decoration:none">CAR<span style="color:var(--r)">FOR</span>SALE.UA</a></b><nav>{''.join(f'<a href="{u}">{n}</a>' for u, n in NAV)}</nav></header>
-<main><p class="bc">{bc}</p><h1>{e(h1)}</h1>{body}</main>
-<footer><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a></span></footer></body></html>""")
+<link rel="icon" href="/assets/favicon.png"><link rel="apple-touch-icon" href="/assets/logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="{FONTS}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="{FONTS}"></noscript>
+<style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
+<header class="hd"><div class="w"><a class="br" href="/"><img src="/assets/logo.png" width="46" height="46" alt="CARFORSALE.UA"><span>CAR<i>FOR</i>SALE.UA</span></a><nav>{HNAV}</nav><a class="btn o" href="https://t.me/Mr_carforsale">Написати менеджеру</a><a class="btn" href="https://t.me/Mr_carforsale">Продати авто</a></div></header>
+<section class="hero"><div class="w"><p class="bc">{bc}</p><span class="tag">◆ {e(tag)}</span><h1>{e(h1)}</h1>{f'<p class="lead">{e(lead)}</p>' if lead else ''}</div></section>
+<main class="w">{body}<section class="cta"><h2>Готові продати авто?</h2><p>Надішліть фото й короткий опис, а решту зробимо ми. Оплата лише після публікації.</p><a class="btn" href="https://t.me/Mr_carforsale">Розмістити оголошення</a><a class="btn o" href="/tariffs/">Тарифи</a></section></main>
+<footer><div class="w"><nav>{FNAV}</nav><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a> · Працюємо по всій Україні 🇺🇦</span></div></footer></body></html>""")
     return path
 
 
@@ -60,7 +94,7 @@ def where_html(cid):
     li = "".join(f'<li>{e(P[x["partner_id"]]["name"])}' + (f' — <a href="{e(x["post_url"])}" target="_blank" rel="noopener">пост ↗</a>' if okurl(x.get("post_url")) else "") + "</li>" for x in R)
     return f"<h2>Де розміщено оголошення</h2><ul>{li}</ul>"
 
-CTA = '<p><a class="btn" href="https://t.me/Mr_carforsale">Розмістити оголошення</a><a class="btn o" href="/tariffs/">Тарифи</a></p>'
+CTA = ""
 SERV = {  # (path, title, desc, h1, [(h2, text)], крихта)
  "instagram": ("Instagram", "25,6 тис. підписників", "Instagram-сторінка carforsale.ua_online має 25,6 тис. підписників і близько 1,4 млн переглядів за 30 днів."),
  "facebook": ("Facebook", "21 тис. читачів", "Сторінка Carforsale.ua у Facebook налічує 21 тис. читачів. Оголошення бачать власники й покупці авто з усієї України."),
@@ -70,7 +104,7 @@ SERV = {  # (path, title, desc, h1, [(h2, text)], крихта)
 def services():
     for k, (name, fact, extra) in SERV.items():
         p = f"/prodazh-avto-{k}/"
-        body = (f"<p>{e(extra)} Ми беремо на себе банер і публікацію: ви надсилаєте фото й опис, а покупці телефонують напряму власнику.</p>"
+        body = (STATS + f"<p>{e(extra)} Ми беремо на себе банер і публікацію: ви надсилаєте фото й опис, а покупці телефонують напряму власнику.</p>"
                 f"<h2>Як ми продаємо авто через {name}</h2><p>Оголошення виходить у форматі, який підходить саме для {name}, з номером телефону, ціною та містом. Реклама триває до продажу авто, ліміту днів немає.</p>"
                 "<h2>Скільки це коштує</h2><p>Від 350 ₴. Оплата лише після того, як ми опублікували оголошення й надіслали вам посилання.</p>" + partners_html() + CTA +
                 '<h2>Інші майданчики</h2><p>' + ' · '.join(f'<a href="/prodazh-avto-{o}/">{SERV[o][0]}</a>' for o in SERV if o != k) + ' · <a href="/cars/">Авто в продажу</a></p>')
@@ -79,7 +113,7 @@ def services():
     p = "/tariffs/"
     T = get("tariffs", "select=*&active=eq.true&order=sort.asc,id.asc"); S = {r["key"]: r["value"] for r in get("settings", "select=key,value")}
     fill = lambda t: re.sub(r"\{(\w+)\}", lambda m: str(S.get(m.group(1), "")), str(t or ""))
-    tb = "".join(f"<h2>{e(t['name'])} — {e(fill(t.get('price')))}</h2><p class='k'>{e(fill(t.get('subtitle')))}</p><ul>" + "".join(f"<li>{e(x.strip().lstrip('+').strip())}</li>" for x in fill(t.get('features')).split("\n") if x.strip()) + "</ul>" for t in T)
+    tb = "<div class='g2'>" + "".join(f"<div class='card'><h2>{e(t['name'])} — {e(fill(t.get('price')))}</h2><p class='k'>{e(fill(t.get('subtitle')))}</p><ul>" + "".join(f"<li>{e(x.strip().lstrip('+').strip())}</li>" for x in fill(t.get('features')).split("\n") if x.strip()) + "</ul></div>" for t in T) + "</div>"
     page(p, "Тарифи на продаж авто в соцмережах — від 350 грн | CARFORSALE.UA", "Скільки коштує реклама авто в Instagram, Facebook, TikTok і Telegram: від 350 грн, оплата тільки після публікації.", "Тарифи на розміщення авто",
          (tb or "<ul><li><b>350 ₴</b> — 4 тематичні майданчики</li><li><b>+150 ₴</b> — ще 10 груп партнерів</li><li><b>+150 ₴</b> — ще 15 груп і сайт</li></ul>") + "<p>Ви платите лише після публікації, коли ми надіслали вам посилання. Реклама триває до продажу авто.</p>" + CTA, [(p, "Тарифи")]); yield p
     p = "/faq/"
@@ -89,7 +123,7 @@ def services():
     if F:
         fs = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in F]}
         page(p, "Питання та відповіді про продаж авто в соцмережах | CARFORSALE.UA", "Відповіді на часті питання: коли платити, на який термін публікується оголошення, хто дзвонить покупцям і чим відрізняються тарифи.", "Питання та відповіді",
-             "".join(f"<h2>{e(q)}</h2><p>{e(a)}</p>" for q, a in F) + CTA, [(p, "Питання")], fs); yield p
+             "".join(f'<details class="fq"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in F) + CTA, [(p, "Питання")], fs); yield p
     p = "/about/"
     page(p, "Про CARFORSALE.UA — онлайн авторинок України", "CARFORSALE.UA — український проєкт продажу авто через соцмережі. Засновник Роман Драпак. Бізнес розташований у Рівному.", "Про CARFORSALE.UA",
          "<p>Проєкт український і розвивається своїми силами. Засновник — Роман Драпак. Ми будуємо чесну альтернативу великим авторинкам: без прихованих комісій і посередників.</p><p>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні.</p>" + partners_html() + CTA, [(p, "Про нас")]); yield p
@@ -130,10 +164,10 @@ def blog():
         page_links.append((p, h1, desc)); yield p
     p = "/blog/"
     page(p, "Блог про продаж авто: поради та інструкції | CARFORSALE.UA", "Корисні статті про те, як продати авто без перекупників, сфотографувати його та розмістити оголошення в соцмережах.", "Блог про продаж авто",
-         "".join(f'<h2><a href="{u}">{e(t)}</a></h2><p>{e(d)}</p>' for u, t, d in page_links), [(p, "Блог")]); yield p
+         "<div class='g2'>" + "".join(f'<a class="card" href="{u}"><h2>{e(t)}</h2><p class="k">{e(d)}</p><span class="btn o">Читати</span></a>' for u, t, d in page_links) + "</div>", [(p, "Блог")]); yield p
 def reviews():
     p = "/reviews/"; R = cached("r", "reviews", "select=name,stars,text&active=eq.true&order=sort.asc,id.desc")
-    body = "".join(f"<h2>{e(r['name'])} {'★' * min(5, max(1, r.get('stars') or 5))}</h2><p>«{e(r['text'])}»</p>" for r in R) or "<p>Відгуки зʼявляться незабаром.</p>"
+    body = "<div class='g2'>" + "".join(f"<div class='card'><h2>{e(r['name'])} {'★' * min(5, max(1, r.get('stars') or 5))}</h2><p>«{e(r['text'])}»</p></div>" for r in R) + "</div>" or "<p>Відгуки зʼявляться незабаром.</p>"
     page(p, "Відгуки клієнтів CARFORSALE.UA про продаж авто", "Реальні відгуки клієнтів, які продали авто через CARFORSALE.UA. Читайте й залишайте свої відгуки.", "Відгуки клієнтів", body + '<p><a class="btn o" href="https://www.google.com/maps/search/?api=1&query=Carforsale.ua+Рівне">Відгуки в Google Maps</a></p>' + CTA, [(p, "Відгуки")]); yield p
 
 def cars_pages(cars):
@@ -144,7 +178,7 @@ def cars_pages(cars):
         ph = re.sub(r"[^\d+]", "", str(c.get("phone") or "")); city = re.sub(r"\s*\(.*", "", str(c.get("city") or "")).replace("м.", "").strip()
         txt = "".join(f"<p>{e(l)}</p>" for l in str(c.get("description") or "").split("\n") if l.strip())
         short = re.sub(r"\s+", " ", str(c.get("description") or ""))[:110].strip()
-        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p><b>{e(c.get("price"))}</b> · {e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
+        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p class="pr">{e(c.get("price"))}</p><p class="k">{e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
                 f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p>')
         sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}} if pr else None
         page(p, f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
