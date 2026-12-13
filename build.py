@@ -20,6 +20,7 @@ def get(table, q, must=False):
         return []
 def load_cars(): return get("cars", "select=id,title,price,city,phone,owner,description,image&active=eq.true&order=sort.asc,id.desc", must=True)
 
+TRACK = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a||!window.gtag)return;var h=a.getAttribute("href")||"",m=h.indexOf("tel:")==0?"phone":h.indexOf("t.me/Mr_carforsale")>-1?"telegram_manager":h.indexOf("mailto:")==0?"email":h.indexOf("instagram.com")>-1?"instagram":"";if(m)gtag("event","contact_click",{method:m,page_path:location.pathname})});</script>'
 GTAG = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K22G6B4P"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());</script>'
 CSS = """:root{color-scheme:dark;--r:#e11d2a;--m:#a9a9b4;--ln:#232326}*{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:#070707;color:#fff;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -56,7 +57,7 @@ NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/pro
 FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap"
 SOC = [("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok")]
 HNAV = '<a href="/cars/">Каталог</a><span class="dd"><button type="button">Соцмережі ▾</button><span class="dm"><div>' + "".join(f'<a href="{u}">{n}</a>' for u, n in SOC) + '</div></span></span><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки</a><a href="/faq/">Питання</a><a href="/about/">Про нас</a>'
-FNAV = "".join(f'<a href="{u}">{n}</a>' for u, n in [("/cars/", "Каталог авто")] + [(u, "Продаж авто в " + n) for u, n in SOC] + [("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання та відповіді"), ("/about/", "Про нас")])
+FNAV = "".join(f'<a href="{u}">{n}</a>' for u, n in [("/cars/", "Каталог авто")] + [(u, "Продаж авто в " + n) for u, n in SOC] + [("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання та відповіді"), ("/about/", "Про нас"), ("/privacy/", "Політика конфіденційності")])
 STATS = '<div class="stats"><div class="st"><b>2,27 млн</b><span>Підписників</span></div><div class="st"><b>87 МЛН+</b><span>Охоплення</span></div><div class="st"><b>350₴</b><span>Оплата після публікації</span></div><div class="st"><b>100%</b><span>Без посередників</span></div></div>'
 def page(path, title, desc, h1, body, crumbs, schema=None, img=None, lead=None, tag="Онлайн продаж автомобілів в Україні"):
     url = SITE + path; img = img or SITE + "/assets/og.jpg"
@@ -73,7 +74,7 @@ def page(path, title, desc, h1, body, crumbs, schema=None, img=None, lead=None, 
 <header class="hd"><div class="w"><a class="br" href="/"><img src="/assets/logo.png" width="46" height="46" alt="CARFORSALE.UA"><span>CAR<i>FOR</i>SALE.UA</span></a><nav>{HNAV}</nav><a class="btn o" href="https://t.me/Mr_carforsale">Написати менеджеру</a><a class="btn" href="https://t.me/Mr_carforsale">Продати авто</a></div></header>
 <section class="hero"><div class="w"><p class="bc">{bc}</p><span class="tag">◆ {e(tag)}</span><h1>{e(h1)}</h1>{f'<p class="lead">{e(lead)}</p>' if lead else ''}</div></section>
 <main class="w">{body}<section class="cta"><h2>Готові продати авто?</h2><p>Надішліть фото й короткий опис, а решту зробимо ми. Оплата лише після публікації.</p><a class="btn" href="https://t.me/Mr_carforsale">Розмістити оголошення</a><a class="btn o" href="/tariffs/">Тарифи</a></section></main>
-<footer><div class="w"><nav>{FNAV}</nav><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a> · Працюємо по всій Україні 🇺🇦</span></div></footer></body></html>""")
+<footer><div class="w"><nav>{FNAV}</nav><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a> · Працюємо по всій Україні 🇺🇦</span></div></footer>{TRACK}</body></html>""")
     return path
 
 
@@ -124,6 +125,15 @@ def services():
         fs = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in F]}
         page(p, "Питання та відповіді про продаж авто в соцмережах | CARFORSALE.UA", "Відповіді на часті питання: коли платити, на який термін публікується оголошення, хто дзвонить покупцям і чим відрізняються тарифи.", "Питання та відповіді",
              "".join(f'<details class="fq"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in F) + CTA, [(p, "Питання")], fs); yield p
+    p = "/privacy/"
+    page(p, "Політика конфіденційності | CARFORSALE.UA", "Як CARFORSALE.UA збирає, використовує та захищає дані відвідувачів сайту й власників авто: файли cookie, аналітика, контакти, видалення даних.", "Політика конфіденційності",
+         "<p class='k'>Оновлено: 12.12.2026</p><h2>Хто ми</h2><p>Сайт carforsaleua.com належить сервісу CARFORSALE.UA (вул. Соборна, Рівне). Контакти: <a href='mailto:carforsaleua@gmail.com'>carforsaleua@gmail.com</a>, <a href='tel:+380731063852'>+380 73 106 38 52</a>.</p>"
+         "<h2>Які дані ми обробляємо</h2><ul><li><b>Дані оголошень.</b> Марка й опис авто, ціна, місто, фото, ім'я та телефон власника. Ви надаєте їх самі для публікації, і вони відображаються в оголошенні за вашою згодою.</li><li><b>Звернення.</b> Повідомлення, які ви надсилаєте нам у Telegram, на пошту чи телефоном.</li><li><b>Технічні дані відвідувачів.</b> Адреса сторінки, тип пристрою й браузера, приблизна локація, дії на сайті (через Google Analytics і Google Tag Manager).</li></ul>"
+         "<h2>Навіщо</h2><p>Для публікації й показу оголошень, зв'язку з вами, покращення сайту та вимірювання відвідуваності. Ми не продаємо персональні дані третім особам.</p>"
+         "<h2>Cookie та аналітика</h2><p>Сайт використовує файли cookie та сервіси Google (Analytics, Tag Manager), щоб розуміти, які сторінки цікавлять відвідувачів. Ви можете вимкнути cookie в налаштуваннях браузера або скористатися розширенням Google Analytics Opt-out.</p>"
+         "<h2>Де зберігаються дані</h2><p>Оголошення та дані форм зберігаються в хмарній базі (Supabase). Сайт розміщений на GitHub Pages.</p>"
+         "<h2>Ваші права</h2><p>Ви можете попросити змінити або видалити своє оголошення чи персональні дані, написавши на <a href='mailto:carforsaleua@gmail.com'>carforsaleua@gmail.com</a> або менеджеру в Telegram. Ми виконаємо запит у розумний строк.</p>"
+         "<h2>Зміни</h2><p>Ми можемо оновлювати цю політику. Актуальна версія завжди розміщена на цій сторінці.</p>", [(p, "Конфіденційність")], tag="Документи"); yield p
     p = "/about/"
     ST = '<div class="stats"><div class="st"><b>6 років</b><span>активної роботи</span></div><div class="st"><b>9 000+</b><span>публікацій авто клієнтів</span></div><div class="st"><b>25,6 тис.</b><span>підписників в Instagram</span></div><div class="st"><b>2,27 млн</b><span>аудиторія мережі</span></div></div>'
     ab = ST + (
@@ -220,6 +230,12 @@ def reviews():
     body = "<div class='g2'>" + "".join(f"<div class='card'><h2>{e(r['name'])} {'★' * min(5, max(1, r.get('stars') or 5))}</h2><p>«{e(r['text'])}»</p></div>" for r in R) + "</div>" or "<p>Відгуки зʼявляться незабаром.</p>"
     page(p, "Відгуки клієнтів CARFORSALE.UA про продаж авто", "Реальні відгуки клієнтів, які продали авто через CARFORSALE.UA. Читайте й залишайте свої відгуки.", "Відгуки клієнтів", body + '<p><a class="btn o" href="https://www.google.com/maps/search/?api=1&query=Carforsale.ua+Рівне">Відгуки в Google Maps</a></p>' + CTA, [(p, "Відгуки")]); yield p
 
+def notfound():
+    page("/404-tmp/", "Сторінку не знайдено | CARFORSALE.UA", "Такої сторінки немає. Можливо, авто вже продане. Перегляньте каталог або тарифи.", "Сторінку не знайдено",
+         "<p>Можливо, посилання застаріло, а авто вже продане й оголошення видалено. Ось куди можна перейти:</p><p><a class='btn' href='/cars/'>Каталог авто</a><a class='btn o' href='/tariffs/'>Тарифи</a><a class='btn o' href='/'>Головна</a></p>", [("/404-tmp/", "404")], lead="", tag="Помилка 404")
+    src = os.path.join(OUT, "404-tmp", "index.html"); s = open(src, encoding="utf-8").read()
+    s = re.sub(r'<link rel="canonical"[^>]*>', "", s); s = re.sub(r'<script type="application/ld\+json">.*?</script>', "", s, flags=re.S)
+    s = s.replace("index,follow,max-image-preview:large", "noindex,follow"); open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(s); shutil.rmtree(os.path.join(OUT, "404-tmp"))
 def cars_pages(cars):
     urls, cards = [], []
     for c in cars:
@@ -242,4 +258,5 @@ if __name__ == "__main__":
     cars = load_cars(); shutil.rmtree(os.path.join(OUT, "cars"), ignore_errors=True)  # видалені авто зникають
     urls = ["/"] + list(services()) + list(blog()) + list(reviews()) + cars_pages(cars); today = datetime.date.today().isoformat()
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+    notfound()
     print(f"OK: {len(cars)} авто, {len(urls)} URL у sitemap")
