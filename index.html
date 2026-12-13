@@ -1,262 +1,593 @@
-#!/usr/bin/env python3
-"""Генератор сторінок CARFORSALE.UA. Запуск: python3 build.py  (потрібен лише Python 3, без залежностей).
-Бере активні авто з Supabase, будує /cars/<id>-<slug>/, /cars/, сторінки послуг і sitemap.xml."""
-import json, os, re, shutil, sys, urllib.request, html, datetime
-SITE = "https://carforsaleua.com"; OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-e = lambda s: html.escape(str(s or ""), quote=True)
-def slug(t): return re.sub(r"[^a-z0-9]+", "-", str(t).lower()).strip("-")  # кирилиця відкидається (так само в JS)
-
-MOCKDATA = json.load(open(os.environ["MOCK"])) if os.environ.get("MOCK") else None
-def get(table, q, must=False):
-    """Читає таблицю з Supabase. Якщо не вдалося: для авто падаємо (щоб не стерти сторінки), для решти беремо запасні значення."""
-    if MOCKDATA is not None: return MOCKDATA.get(table, [])
-    try:
-        cfg = open(os.path.join(OUT, "config.js"), encoding="utf-8").read()
-        url, key = re.search(r'url:\s*"([^"]+)"', cfg).group(1), re.search(r'key:\s*"([^"]+)"', cfg).group(1)
-        rq = urllib.request.Request(f"{url}/rest/v1/{table}?{q}", headers={"apikey": key, "Authorization": "Bearer " + key})
-        return json.load(urllib.request.urlopen(rq, timeout=30))
-    except Exception as ex:
-        if must: sys.exit(f"ПОМИЛКА читання {table}: {ex}. Сторінки не змінено.")
-        return []
-def load_cars(): return get("cars", "select=id,title,price,city,phone,owner,description,image&active=eq.true&order=sort.asc,id.desc", must=True)
-
-TRACK = '<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a||!window.gtag)return;var h=a.getAttribute("href")||"",m=h.indexOf("tel:")==0?"phone":h.indexOf("t.me/Mr_carforsale")>-1?"telegram_manager":h.indexOf("mailto:")==0?"email":h.indexOf("instagram.com")>-1?"instagram":"";if(m)gtag("event","contact_click",{method:m,page_path:location.pathname})});</script>'
-GTAG = '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K22G6B4P"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());</script>'
-CSS = """:root{color-scheme:dark;--r:#e11d2a;--m:#a9a9b4;--ln:#232326}*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:#070707;color:#fff;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:#fff}img{max-width:100%;height:auto;border-radius:16px}.w{max-width:1100px;margin:0 auto;padding:0 20px}
-.hd{position:sticky;top:0;z-index:20;background:rgba(7,7,7,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
-.hd .w{display:flex;align-items:center;gap:16px;min-height:76px;max-width:1260px;flex-wrap:nowrap}
-.br{display:flex;align-items:center;gap:12px;text-decoration:none;font:italic 800 22px Montserrat,Inter,sans-serif;margin-right:0}.br img{border-radius:50%;flex:none;width:46px;height:46px}.br{flex:none}.hd nav{margin-left:auto}.br i{color:var(--r)}
-.hd nav{display:flex;gap:16px;align-items:center}.hd nav a,.dd>button{color:#d9d9de;text-decoration:none;font:600 14.5px Inter,sans-serif;background:none;border:0;cursor:pointer;padding:0}
-.hd nav a:hover,.dd:hover>button{color:#fff}.dd{position:relative}.dm{display:none;position:absolute;top:100%;left:-14px;padding-top:14px}
-.dd:hover .dm,.dd:focus-within .dm{display:block}.dm div{background:#111114;border:1px solid var(--ln);border-radius:14px;padding:10px 6px;min-width:200px}
-.dm a{display:block;padding:8px 14px}.btn{display:inline-block;background:linear-gradient(180deg,#f0252f,#c4121d);color:#fff!important;padding:12px 24px;border-radius:99px;text-decoration:none;font-weight:700;font-size:15px;box-shadow:0 8px 26px rgba(225,29,42,.35);margin:6px 8px 6px 0;border:1px solid transparent}
-.btn.o{background:none;border-color:#7a1119;box-shadow:none}.btn:hover{filter:brightness(1.1)}.hd .btn{margin:0;padding:10px 20px;font-size:14px}
-.hero{padding:52px 0 40px;border-bottom:1px solid var(--ln);background:radial-gradient(900px 420px at 88% -15%,rgba(225,29,42,.30),transparent 62%),radial-gradient(600px 320px at 0 110%,rgba(225,29,42,.12),transparent 70%)}
-.bc{color:var(--m);font-size:14px;margin:0 0 18px}.bc a{color:var(--m);text-decoration:none}.bc a:hover{color:#fff}
-.tag{display:inline-block;border:1px solid #6a1119;color:#ff5560;border-radius:99px;padding:6px 16px;font-weight:700;font-size:13px}
-h1{font:italic 800 clamp(26px,4.4vw,50px)/1.08 Montserrat,Inter,sans-serif;text-transform:uppercase;margin:18px 0 14px;overflow-wrap:break-word}
-.lead{color:#cfcfd6;font-size:18px;max-width:780px;margin:0}main.w{padding:34px 20px 8px}main>p,main>ul{max-width:800px}
-h2{font:800 clamp(22px,3vw,30px)/1.2 Montserrat,Inter,sans-serif;margin:38px 0 12px}h2 a{text-decoration:none}
-main ul{list-style:none;padding:0}main li{position:relative;padding:7px 0 7px 26px}main li:before{content:"";position:absolute;left:0;top:17px;width:9px;height:9px;border-radius:50%;background:var(--r)}
-.k{color:var(--m)}.g,.g2{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.c,.card{display:block;background:#111114;border:1px solid var(--ln);border-radius:18px;padding:16px;text-decoration:none;transition:border-color .2s,transform .2s}.card{padding:24px}
-a.c:hover,.card:hover{border-color:#7a1119;transform:translateY(-2px)}.c b{display:block;margin-top:8px}.c span{color:var(--m);font-size:14px}.card h2{margin-top:0}.c p{font-size:14px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 10px}.st{background:#0f0f12;border:1px solid var(--ln);border-radius:16px;padding:16px}
-.st b{display:block;font:800 24px Montserrat,sans-serif;color:#fff}.st span{color:var(--m);font-size:13px}.pr{font:800 28px Montserrat,sans-serif;margin:6px 0}
-details.fq{border-bottom:1px solid var(--ln);padding:18px 0;max-width:800px}details.fq summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px}
-details.fq summary::-webkit-details-marker{display:none}details.fq summary:after{content:"+";color:var(--r);font-size:24px;line-height:1}details[open].fq summary:after{content:"\\00d7"}details.fq p{color:#cfcfd6;margin:12px 0 0}
-.ab{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:start}.ab img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}@media(max-width:700px){.ab{grid-template-columns:1fr}.ab img{max-width:260px}}.cta{margin:60px 0 0;border:1px solid #6a1119;border-radius:28px;padding:48px 22px;text-align:center;background:radial-gradient(620px 240px at 50% 0,rgba(225,29,42,.28),transparent 70%),#0d0d10}
-.cta h2{margin:0 0 10px}.cta p{color:#cfcfd6;margin:0 auto 18px;max-width:560px}
-footer{margin-top:56px;border-top:1px solid var(--ln);padding:30px 0 40px;color:var(--m);font-size:14px}footer .w{display:flex;flex-direction:column;gap:14px}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}footer nav a{color:var(--m);text-decoration:none}footer nav a:hover,footer a:hover{color:#fff}
-@media(max-width:1180px){.hd .btn.o{display:none}}@media(max-width:860px){.hd .w{gap:10px;padding:10px 20px;flex-wrap:wrap}.hd nav{margin-left:0}.br{margin-right:auto;font-size:18px;gap:9px}.br img{width:38px;height:38px}.hd .btn{padding:9px 16px;font-size:13px}.hd nav{order:3;width:100%;overflow-x:auto;gap:16px;padding:4px 0 8px;white-space:nowrap}.dd>button{display:none}
-.dm{display:block!important;position:static;padding:0}.dm div{display:flex;gap:16px;background:none;border:0;padding:0;min-width:0}.dm a{padding:0}.hd .btn.o{display:none}.hero{padding:34px 0 28px}}"""
-NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання"), ("/about/", "Про нас")]
-FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap"
-SOC = [("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok")]
-HNAV = '<a href="/cars/">Каталог</a><span class="dd"><button type="button">Соцмережі ▾</button><span class="dm"><div>' + "".join(f'<a href="{u}">{n}</a>' for u, n in SOC) + '</div></span></span><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки</a><a href="/faq/">Питання</a><a href="/about/">Про нас</a>'
-FNAV = "".join(f'<a href="{u}">{n}</a>' for u, n in [("/cars/", "Каталог авто")] + [(u, "Продаж авто в " + n) for u, n in SOC] + [("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання та відповіді"), ("/about/", "Про нас"), ("/privacy/", "Політика конфіденційності")])
-STATS = '<div class="stats"><div class="st"><b>2,27 млн</b><span>Підписників</span></div><div class="st"><b>87 МЛН+</b><span>Охоплення</span></div><div class="st"><b>350₴</b><span>Оплата після публікації</span></div><div class="st"><b>100%</b><span>Без посередників</span></div></div>'
-def page(path, title, desc, h1, body, crumbs, schema=None, img=None, lead=None, tag="Онлайн продаж автомобілів в Україні"):
-    url = SITE + path; img = img or SITE + "/assets/og.jpg"
-    bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + " › " + e(crumbs[-1][1])
-    ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (u, n) in enumerate([("/", "Головна")] + crumbs)]}] + ([schema] if schema else [])
-    if lead is None: lead = "" if re.match(r"^/cars/\d", path) else desc
-    d = os.path.join(OUT, path.strip("/")); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, "index.html"), "w", encoding="utf-8").write(f"""<!DOCTYPE html><html lang="uk"><head>{GTAG}<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(title)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{url}"><meta name="robots" content="index,follow,max-image-preview:large">
-<meta property="og:type" content="website"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}"><meta property="og:image" content="{e(img)}"><meta property="og:locale" content="uk_UA"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/assets/favicon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="{FONTS}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="{FONTS}"></noscript>
-<style>{CSS}</style><script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script></head><body>
-<header class="hd"><div class="w"><a class="br" href="/"><img src="/assets/logo.png" width="46" height="46" alt="CARFORSALE.UA"><span>CAR<i>FOR</i>SALE.UA</span></a><nav>{HNAV}</nav><a class="btn o" href="https://t.me/Mr_carforsale">Написати менеджеру</a><a class="btn" href="https://t.me/Mr_carforsale">Продати авто</a></div></header>
-<section class="hero"><div class="w"><p class="bc">{bc}</p><span class="tag">◆ {e(tag)}</span><h1>{e(h1)}</h1>{f'<p class="lead">{e(lead)}</p>' if lead else ''}</div></section>
-<main class="w">{body}<section class="cta"><h2>Готові продати авто?</h2><p>Надішліть фото й короткий опис, а решту зробимо ми. Оплата лише після публікації.</p><a class="btn" href="https://t.me/Mr_carforsale">Розмістити оголошення</a><a class="btn o" href="/tariffs/">Тарифи</a></section></main>
-<footer><div class="w"><nav>{FNAV}</nav><span>© CARFORSALE.UA · <a href="tel:+380731063852">+380 73 106 38 52</a> · <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a> · Працюємо по всій Україні 🇺🇦</span></div></footer>{TRACK}</body></html>""")
-    return path
-
-
-_C = {}
-def cached(k, table, q):
-    if k not in _C: _C[k] = get(table, q)
-    return _C[k]
-okurl = lambda u: str(u or "").startswith("http")
-def partners_html():
-    P = cached("p", "partners", "select=id,name,link,followers,description&active=eq.true&order=sort.asc,id.asc")
-    if not P: return ""
-    cards = "".join(f'<div class="c"><b>{e(p["name"])}</b>' + (f'<span>{e(p["followers"])} підписників</span>' if p.get("followers") else "") + (f'<p class="k">{e(p["description"])}</p>' if p.get("description") else "") + (f'<a href="{e(p["link"])}" target="_blank" rel="noopener">Сторінка партнера ↗</a>' if okurl(p.get("link")) else "") + "</div>" for p in P)
-    return f'<h2>Наші партнери</h2><p>Ми співпрацюємо з тематичними авто-сторінками й групами партнерів у соцмережах. Ваше оголошення публікується не лише на наших майданчиках, а й у {len(P)} партнерських спільнотах із загальною аудиторією понад 2,27 млн підписників. Партнерські сторінки можна відкрити й перевірити самостійно.</p><div class="g">{cards}</div>'
-def where_html(cid):
-    P = {p["id"]: p for p in cached("p", "partners", "select=id,name,link,followers,description&active=eq.true&order=sort.asc,id.asc")}
-    R = [x for x in cached("cp", "car_partners", "select=car_id,partner_id,post_url") if x.get("car_id") == cid and (x.get("partner_id") in P)]
-    if not R: return ""
-    li = "".join(f'<li>{e(P[x["partner_id"]]["name"])}' + (f' — <a href="{e(x["post_url"])}" target="_blank" rel="noopener">пост ↗</a>' if okurl(x.get("post_url")) else "") + "</li>" for x in R)
-    return f"<h2>Де розміщено оголошення</h2><ul>{li}</ul>"
-
-CTA = ""
-SERV = {  # (path, title, desc, h1, [(h2, text)], крихта)
- "instagram": ("Instagram", "25,6 тис. підписників", "Instagram-сторінка carforsale.ua_online має 25,6 тис. підписників і близько 1,4 млн переглядів за 30 днів."),
- "facebook": ("Facebook", "21 тис. читачів", "Сторінка Carforsale.ua у Facebook налічує 21 тис. читачів. Оголошення бачать власники й покупці авто з усієї України."),
- "telegram": ("Telegram", "канал CAR FOR SALE || UA", "Telegram-канал t.me/carforsaleua публікує оголошення про продаж авто з фото та прямим номером власника."),
- "tiktok": ("TikTok", "33,3 тис. вподобань", "У TikTok @car.forsale ми публікуємо відеоогляди й фото-оголошення, які набирають перегляди без реклами."),
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K22G6B4P"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Продаж авто через соцмережі в Україні | CARFORSALE.UA</title>
+<meta name="description" content="Продаж авто через Instagram, Facebook, TikTok і Telegram без посередників. Охоплення до 87 млн переглядів. Оплата від 350 грн лише після публікації.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://carforsaleua.com/">
+<meta property="og:site_name" content="CARFORSALE.UA">
+<meta property="og:title" content="Продаж авто через соцмережі в Україні без посередників | CARFORSALE.UA">
+<meta property="og:locale" content="uk_UA">
+<meta property="og:description" content="Онлайн авторинок України: 2,27 млн+ підписників, охоплення до 87 млн, оплата після публікації.">
+<meta property="og:image" content="https://carforsaleua.com/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Продаж авто через соцмережі в Україні | CARFORSALE.UA">
+<meta name="twitter:image" content="https://carforsaleua.com/assets/og.jpg">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="canonical" href="https://carforsaleua.com/">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/assets/favicon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap"></noscript>
+<script type="application/ld+json" id="ld-main">{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://carforsaleua.com/#website",
+   "url": "https://carforsaleua.com/",
+   "name": "CARFORSALE.UA",
+   "inLanguage": "uk"
+  },
+  {
+   "@type": "AutomotiveBusiness",
+   "@id": "https://carforsaleua.com/#org",
+   "name": "CARFORSALE.UA",
+   "image": "https://carforsaleua.com/assets/logo.png",
+   "logo": "https://carforsaleua.com/assets/logo.png",
+   "url": "https://carforsaleua.com/",
+   "telephone": "+380731063852",
+   "email": "carforsaleua@gmail.com",
+   "priceRange": "350₴ - 650₴",
+   "areaServed": {
+    "@type": "Country",
+    "name": "Україна"
+   },
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "вул. Соборна",
+    "addressLocality": "Рівне",
+    "addressRegion": "Рівненська область",
+    "postalCode": "33000",
+    "addressCountry": "UA"
+   },
+   "hasMap": "https://maps.google.com/?q=CARFORSALE.UA",
+   "sameAs": [
+    "https://www.instagram.com/carforsale.ua_online/",
+    "https://www.facebook.com/people/Carforsaleua/61557268495368/",
+    "https://www.tiktok.com/@car.forsale",
+    "https://t.me/carforsaleua"
+   ]
+  }
+ ]
+}</script>
+<style>
+:root{--bg:#070707;--p:#111;--ln:rgba(255,255,255,.09);--red:#e11d2a;--r2:#ff3b47;--mut:#a6a6a6;--r:14px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:#f3f3f3;font:400 15px/1.55 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:Montserrat,Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0}
+h1{font-style:italic;font-weight:800;text-transform:uppercase;line-height:1.04;font-size:clamp(28px,4.9vw,62px)}
+h2{font-weight:800;font-size:clamp(28px,3.6vw,42px);line-height:1.1}
+h3{font-weight:800;font-size:18px}
+.w{max-width:1200px;margin:0 auto;padding:0 22px}.red{color:var(--r2)}
+section{padding:72px 0;position:relative}
+.eb{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;margin-bottom:10px;color:#ddd}.eb::before{content:'';width:26px;height:3px;background:var(--red);border-radius:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 24px;border-radius:99px;font:700 14px Inter,system-ui,sans-serif;border:1px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s;color:#fff;background:none}
+.btn:hover{transform:translateY(-2px)}.b1{background:linear-gradient(180deg,#f0252f,#c4121d);box-shadow:0 8px 26px rgba(225,29,42,.4)}
+.b2{border-color:rgba(225,29,42,.7);background:rgba(10,10,10,.6)}.sm{padding:9px 18px;font-size:13px}
+:focus-visible{outline:2px solid var(--r2);outline-offset:3px}
+header{position:fixed;inset:0 0 auto;z-index:50;padding:14px 0;transition:.3s}header.s{background:rgba(7,7,7,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+nav{display:flex;align-items:center;gap:22px}.brand img{height:46px;width:auto}.brand{margin-right:auto}
+.links{display:flex;gap:26px;font-size:13px;font-weight:600}.links a:hover{color:var(--r2)}
+.burger{display:none;background:none;border:0;color:#fff;font-size:28px;cursor:pointer}
+.hero{position:relative;min-height:640px;padding:120px 0 50px;overflow:hidden;display:flex;align-items:center}
+.hero .im{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%}.hero::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,7,7,.82) 0%,rgba(7,7,7,.4) 40%,transparent 68%),linear-gradient(0deg,#070707 0%,transparent 24%)}
+#smoke{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .w{position:relative;z-index:2;width:100%}.hero .tx{max-width:700px}.hero h1{font-size:clamp(26px,3.9vw,54px);overflow-wrap:break-word}.hero h1 .l1{white-space:normal}
+.pill{display:inline-flex;gap:8px;border:1px solid rgba(225,29,42,.7);color:var(--r2);padding:7px 16px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:22px;background:rgba(10,10,10,.5)}
+.hero p{color:#ddd;font-size:15.5px;margin:20px 0 28px;max-width:500px}.cta{display:flex;gap:12px;flex-wrap:wrap}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--ln);background:#0b0b0b;position:relative;z-index:3}
+.kp div{display:flex;align-items:center;gap:14px;padding:22px 24px;justify-content:center}
+.kp b{display:block;font:800 20px Montserrat,Inter,sans-serif}.kp p span{font-size:12px;color:var(--mut)}.kp p{margin:0;opacity:.78;transition:opacity .5s}.kp .it.on p{opacity:1}
+.ic{position:relative;width:58px;height:58px;flex:none;display:grid;place-items:center}
+.rg2{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.rg2 circle{fill:none;stroke-width:2}.rg2 .b{stroke:rgba(255,255,255,.12)}
+.rg2 .p{stroke:var(--red);stroke-dasharray:1;stroke-dashoffset:1;stroke-linecap:round;filter:drop-shadow(0 0 4px rgba(225,29,42,.8))}
+.kp .gl{width:28px;height:28px;fill:#4d4d4d;transition:fill .5s,transform .5s}.kp .it.on .gl{fill:var(--red);transform:scale(1.1)}
+.ln{position:absolute;display:block;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.ln::after{content:'';position:absolute;inset:0;background:var(--red);box-shadow:0 0 8px var(--red);transform-origin:left;transform:scaleX(var(--t,0))}
+.ln.v::after{transform-origin:top;transform:scaleY(var(--t,0))}
+html:not(.js) .rg2 .p{stroke-dashoffset:0}html:not(.js) .ln::after{transform:none}html:not(.js) .kp p,html:not(.js) .step .c{opacity:1}html:not(.js) .kp .gl{fill:var(--red)}
+@media(prefers-reduced-motion:reduce){.rg2 .p,.kp .gl,.kp p,.step .c{transition:none}}
+.head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:26px;flex-wrap:wrap}
+.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 22px 18px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.car{flex:0 0 min(80vw,330px);scroll-snap-align:start;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;background:var(--p);cursor:pointer;padding:0;transition:.2s}
+.car:hover{border-color:var(--red);transform:translateY(-4px)}.car img{width:100%;aspect-ratio:4/3;object-fit:cover}
+dialog{background:#0b0b0b;color:#fff;border:1px solid var(--red);border-radius:var(--r);padding:14px;width:min(94vw,900px);max-height:94vh}dialog::backdrop{background:rgba(0,0,0,.88)}
+dialog img{width:100%;border-radius:10px}.lb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.lb small{color:var(--mut);display:block}.x{position:absolute;top:8px;right:12px;background:rgba(0,0,0,.6);border:0;color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer}
+.how{background:radial-gradient(ellipse 60% 80% at 20% 100%,rgba(225,29,42,.25),transparent 70%);border-top:1px solid var(--ln);overflow:hidden}
+.how .bg{position:absolute;left:-4%;bottom:0;width:min(60%,760px);opacity:.75;pointer-events:none}
+.hw{display:grid;grid-template-columns:.9fr 2fr;gap:30px;align-items:center;position:relative}
+.hw p{color:var(--mut);margin:12px 0 22px}
+.sts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative}
+.sts>.step{text-align:center;position:relative}
+.nd{position:relative;width:44px;height:44px;margin:0 auto 16px;display:grid;place-items:center;border-radius:50%;background:#0b0b0b;transition:box-shadow .5s}
+.nd b{font:800 15px Montserrat,Inter,sans-serif;color:#8a8a8a;transition:color .4s}.step.on .nd{box-shadow:0 0 24px rgba(225,29,42,.55)}.step.on .nd b{color:#fff}
+.step .c{opacity:.3;transform:translateY(8px);transition:opacity .5s,transform .5s}.step.on .c{opacity:1;transform:none}
+.sts .c svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:1.5;margin:0 auto 10px}.sts h3{font-size:15px}.sts p{font-size:13px;margin:6px 0 0}
+.ln.h{height:2px;top:21px;left:calc(16.666% + 16px);width:calc(33.333% - 38px)}.ln.h.l2{left:calc(50% + 22px)}
+html:not(.js) .step .c{transform:none}
+.tf{border-top:1px solid var(--ln);background:radial-gradient(ellipse 70% 60% at 60% 0,rgba(225,29,42,.14),transparent 70%)}
+.tg{display:grid;grid-template-columns:.8fr 2.2fr;gap:30px;align-items:center}.tg>div:first-child p{color:var(--mut);margin:12px 0 22px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:var(--r);padding:22px;position:relative}
+.card small{color:var(--mut);font-size:12.5px}.pr{font:800 36px Montserrat,Inter,sans-serif;margin:10px 0 14px}
+.card ul{list-style:none;padding:0;margin:0 0 20px}.card li{padding:5px 0 5px 24px;position:relative;font-size:13px;color:#d6d6d6}
+.card li::before{content:'✓';position:absolute;left:0;color:var(--r2);font-weight:800}
+.card .btn{width:100%}.card.pop{border-color:var(--red);background:linear-gradient(180deg,#260a0d,var(--p));box-shadow:0 0 44px rgba(225,29,42,.25)}
+.tag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--red);font-size:11px;font-weight:700;padding:4px 14px;border-radius:99px}
+.note{color:var(--mut);margin:20px 0 0;font-size:13px}
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:26px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.nums b{display:block;font:800 28px Montserrat,Inter,sans-serif}.nums span{font-size:12px;color:var(--mut);line-height:1.3;display:block}
+.cap{color:var(--mut);font-size:13px;margin-top:14px}
+.app{border-top:1px solid var(--ln);overflow:hidden}.ag{display:grid;grid-template-columns:.9fr 1.5fr .9fr;gap:30px;align-items:center}
+.logo-t{font:900 30px Montserrat,Inter,sans-serif;font-style:italic}.ag p{color:#ddd;margin:10px 0 18px}
+.ph{width:min(100%,230px);margin:auto;border:9px solid #1b1b1b;border-radius:36px;overflow:hidden;box-shadow:0 24px 70px rgba(225,29,42,.3)}
+.ck{list-style:none;padding:0;margin:0}.ck li{position:relative;min-height:48px;padding:10px 0 10px 46px;font-weight:600;line-height:28px;color:#8a8a8a;transition:color .5s}.ck li.on{color:#fff}
+.ck .nd{position:absolute;left:0;top:10px;width:28px;height:28px;margin:0}.ck .nd b{font-size:13px;opacity:0;color:#fff;transition:opacity .4s}.ck li.on .nd{background:var(--red);box-shadow:0 0 16px rgba(225,29,42,.55)}.ck li.on .nd b{opacity:1}
+.ck .ln.v{left:13px;top:38px;width:2px;height:calc(100% - 28px)}
+html:not(.js) .ck li{color:#fff}html:not(.js) .ck .nd b{opacity:1}
+.rg{display:grid;grid-template-columns:.8fr 2.2fr;gap:30px;align-items:center}.rg .gr{margin:10px 0 20px;color:#ddd;font-weight:600}
+.rv{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth;padding:4px 0}.rv::-webkit-scrollbar{display:none}.rv .card{flex:0 0 min(300px,82%);scroll-snap-align:start;font-size:13.5px;padding:18px}.rg>*{min-width:0}
+.who{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px;font-size:14px}.who i{width:36px;height:36px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-style:normal}
+.stars{color:var(--r2);letter-spacing:2px;font-size:13px}
+.ab{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;align-items:center}
+.ab img{width:min(100%,360px);margin:auto;filter:drop-shadow(0 0 50px rgba(225,29,42,.3))}
+blockquote{margin:0 0 16px;font:800 clamp(20px,2.6vw,28px)/1.25 Montserrat,Inter,sans-serif;border-left:4px solid var(--red);padding-left:16px}.ab p{color:var(--mut)}
+details{border-bottom:1px solid var(--ln);padding:16px 0}summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:14px}
+summary::after{content:'+';color:var(--r2);font-size:22px;line-height:1;transition:.2s}details[open] summary::after{transform:rotate(45deg)}details p{color:var(--mut);margin:10px 0 0}
+.ct{text-align:center;border:1px solid var(--red);border-radius:24px;padding:54px 22px;background:radial-gradient(ellipse at 50% 130%,rgba(225,29,42,.4),transparent 70%),var(--p)}
+.ct p{color:var(--mut);max-width:500px;margin:14px auto 24px}.ct .cta{justify-content:center}
+footer{border-top:1px solid var(--ln);padding:30px 0;font-size:12.5px;color:var(--mut)}
+.ft{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:space-between}.ft img{height:40px;width:auto}.ft .links{font-size:12.5px;color:#ddd}
+.fb{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.so{display:flex;gap:10px}.so a{width:30px;height:30px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:800 12px Inter,sans-serif;color:#fff}
+@media(max-width:900px){
+ section{padding:44px 0}.w{padding:0 16px}.burger{display:block}.nav-t{display:none}nav{gap:12px}.brand img{height:38px}header .btn{width:auto}
+ header .links{display:none}header .links.o{display:flex;flex-direction:column;position:fixed;inset:64px 0 auto;background:#070707;padding:20px;gap:16px;font-size:17px;border-bottom:1px solid var(--ln)}
+ .btn{padding:11px 18px;font-size:13px}h2{font-size:clamp(22px,6.4vw,32px)}.eb{font-size:11.5px}
+ .hero{min-height:560px;padding:84px 0 34px;align-items:flex-start}
+ .hero::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(7,7,7,.92) 0%,rgba(7,7,7,.6) 50%,transparent 82%),linear-gradient(0deg,#070707 0%,transparent 20%)}
+ .hero .tx{max-width:66%}.hero h1{font-size:clamp(24px,7.4vw,40px)}
+ .pill{font-size:10.5px;padding:5px 11px;margin-bottom:14px}.hero p{font-size:12.5px;margin:12px 0 18px;max-width:100%}
+ .hero .cta{gap:8px}.hero .btn{padding:10px 14px;font-size:12px}
+ .kp{grid-template-columns:repeat(4,1fr)}.kp .it{flex-direction:column;gap:6px;padding:14px 3px;text-align:center;justify-content:flex-start;border:0}
+ .ic{width:42px;height:42px}.kp .gl{width:20px;height:20px}.kp b{font-size:13.5px}.kp p span{font-size:9.5px;line-height:1.2;display:block}
+ .head{margin-bottom:16px}.car{flex-basis:78vw}
+ .hw{grid-template-columns:1fr;gap:22px}.how .bg{width:100%;opacity:.3}
+ .sts{gap:6px}.nd{width:36px;height:36px;margin-bottom:12px}.nd b{font-size:13px}.sts .c svg{width:26px;height:26px;margin-bottom:6px}.sts h3{font-size:11.5px}.sts p{font-size:10px;margin-top:4px}
+ .ln.h{top:17px;left:calc(16.666% + 16px);width:calc(33.333% - 34px)}.ln.h.l2{left:calc(50% + 18px)}
+ .tg,.rg{grid-template-columns:1fr;gap:18px}
+ .cards,.rv{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:14px 16px 6px;scrollbar-width:none}
+ .cards::-webkit-scrollbar,.rv::-webkit-scrollbar{display:none}.cards .card{flex:0 0 72%;scroll-snap-align:center}.rv .card{flex:0 0 78%;scroll-snap-align:center}
+ .sg{grid-template-columns:1fr}.nums b{font-size:22px}
+.ag>div:first-child{grid-column:1/-1}.logo-t{font-size:24px}
+ .ph{width:100%;max-width:150px;border-width:6px;border-radius:26px}
+ .ck li{font-size:12.5px;padding-left:38px;min-height:44px;line-height:24px}.ck .nd{width:24px;height:24px}.ck .ln.v{left:11px;top:34px;height:calc(100% - 24px)}
+ .ab{grid-template-columns:1.5fr 1fr;gap:16px}.ab img{order:0;width:100%}blockquote{font-size:15px}.ab p{font-size:12.5px}
+ .ct{padding:36px 16px}.ft{justify-content:center;text-align:center}.ft .links{flex-wrap:wrap;justify-content:center;gap:12px}.fb{justify-content:center;text-align:center}
 }
-def services():
-    for k, (name, fact, extra) in SERV.items():
-        p = f"/prodazh-avto-{k}/"
-        body = (STATS + f"<p>{e(extra)} Ми беремо на себе банер і публікацію: ви надсилаєте фото й опис, а покупці телефонують напряму власнику.</p>"
-                f"<h2>Як ми продаємо авто через {name}</h2><p>Оголошення виходить у форматі, який підходить саме для {name}, з номером телефону, ціною та містом. Реклама триває до продажу авто, ліміту днів немає.</p>"
-                "<h2>Скільки це коштує</h2><p>Від 350 ₴. Оплата лише після того, як ми опублікували оголошення й надіслали вам посилання.</p>" + partners_html() + CTA +
-                '<h2>Інші майданчики</h2><p>' + ' · '.join(f'<a href="/prodazh-avto-{o}/">{SERV[o][0]}</a>' for o in SERV if o != k) + ' · <a href="/cars/">Авто в продажу</a></p>')
-        page(p, f"Продаж авто через {name} в Україні | CARFORSALE.UA", f"Продаж авто через {name} без посередників: {fact}. Оплата від 350 грн лише після публікації.", f"Продаж авто через {name} без посередників", body, [(p, f"Продаж через {name}")])
-        yield p
-    p = "/tariffs/"
-    T = get("tariffs", "select=*&active=eq.true&order=sort.asc,id.asc"); S = {r["key"]: r["value"] for r in get("settings", "select=key,value")}
-    fill = lambda t: re.sub(r"\{(\w+)\}", lambda m: str(S.get(m.group(1), "")), str(t or ""))
-    tb = "<div class='g2'>" + "".join(f"<div class='card'><h2>{e(t['name'])} — {e(fill(t.get('price')))}</h2><p class='k'>{e(fill(t.get('subtitle')))}</p><ul>" + "".join(f"<li>{e(x.strip().lstrip('+').strip())}</li>" for x in fill(t.get('features')).split("\n") if x.strip()) + "</ul></div>" for t in T) + "</div>"
-    page(p, "Тарифи на продаж авто в соцмережах — від 350 грн | CARFORSALE.UA", "Скільки коштує реклама авто в Instagram, Facebook, TikTok і Telegram: від 350 грн, оплата тільки після публікації.", "Тарифи на розміщення авто",
-         (tb or "<ul><li><b>350 ₴</b> — 4 тематичні майданчики</li><li><b>+150 ₴</b> — ще 10 груп партнерів</li><li><b>+150 ₴</b> — ще 15 груп і сайт</li></ul>") + "<p>Ви платите лише після публікації, коли ми надіслали вам посилання. Реклама триває до продажу авто.</p>" + CTA, [(p, "Тарифи")]); yield p
-    p = "/faq/"
-    S2 = {r["key"]: r["value"] for r in cached("s", "settings", "select=key,value")}
-    f2 = lambda t: re.sub(r"\{(\w+)\}", lambda m: str(S2.get(m.group(1), "")), str(t or ""))
-    F = [(f2(r["question"]), f2(r["answer"])) for r in cached("f", "faq", "select=question,answer&active=eq.true&order=sort.asc,id.asc") if r.get("question")]
-    if F:
-        fs = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in F]}
-        page(p, "Питання та відповіді про продаж авто в соцмережах | CARFORSALE.UA", "Відповіді на часті питання: коли платити, на який термін публікується оголошення, хто дзвонить покупцям і чим відрізняються тарифи.", "Питання та відповіді",
-             "".join(f'<details class="fq"><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in F) + CTA, [(p, "Питання")], fs); yield p
-    p = "/privacy/"
-    page(p, "Політика конфіденційності | CARFORSALE.UA", "Як CARFORSALE.UA збирає, використовує та захищає дані відвідувачів сайту й власників авто: файли cookie, аналітика, контакти, видалення даних.", "Політика конфіденційності",
-         "<p class='k'>Оновлено: 12.12.2026</p><h2>Хто ми</h2><p>Сайт carforsaleua.com належить сервісу CARFORSALE.UA (вул. Соборна, Рівне). Контакти: <a href='mailto:carforsaleua@gmail.com'>carforsaleua@gmail.com</a>, <a href='tel:+380731063852'>+380 73 106 38 52</a>.</p>"
-         "<h2>Які дані ми обробляємо</h2><ul><li><b>Дані оголошень.</b> Марка й опис авто, ціна, місто, фото, ім'я та телефон власника. Ви надаєте їх самі для публікації, і вони відображаються в оголошенні за вашою згодою.</li><li><b>Звернення.</b> Повідомлення, які ви надсилаєте нам у Telegram, на пошту чи телефоном.</li><li><b>Технічні дані відвідувачів.</b> Адреса сторінки, тип пристрою й браузера, приблизна локація, дії на сайті (через Google Analytics і Google Tag Manager).</li></ul>"
-         "<h2>Навіщо</h2><p>Для публікації й показу оголошень, зв'язку з вами, покращення сайту та вимірювання відвідуваності. Ми не продаємо персональні дані третім особам.</p>"
-         "<h2>Cookie та аналітика</h2><p>Сайт використовує файли cookie та сервіси Google (Analytics, Tag Manager), щоб розуміти, які сторінки цікавлять відвідувачів. Ви можете вимкнути cookie в налаштуваннях браузера або скористатися розширенням Google Analytics Opt-out.</p>"
-         "<h2>Де зберігаються дані</h2><p>Оголошення та дані форм зберігаються в хмарній базі (Supabase). Сайт розміщений на GitHub Pages.</p>"
-         "<h2>Ваші права</h2><p>Ви можете попросити змінити або видалити своє оголошення чи персональні дані, написавши на <a href='mailto:carforsaleua@gmail.com'>carforsaleua@gmail.com</a> або менеджеру в Telegram. Ми виконаємо запит у розумний строк.</p>"
-         "<h2>Зміни</h2><p>Ми можемо оновлювати цю політику. Актуальна версія завжди розміщена на цій сторінці.</p>", [(p, "Конфіденційність")], tag="Документи"); yield p
-    p = "/about/"
-    ST = '<div class="stats"><div class="st"><b>6 років</b><span>активної роботи</span></div><div class="st"><b>9 000+</b><span>публікацій авто клієнтів</span></div><div class="st"><b>25,6 тис.</b><span>підписників в Instagram</span></div><div class="st"><b>2,27 млн</b><span>аудиторія мережі</span></div></div>'
-    ab = ST + (
-     '<h2>Хто ми</h2><div class="ab"><img src="/assets/founder.webp" alt="Роман Драпак, засновник CARFORSALE.UA" width="320" height="400" loading="lazy"><div>'
-     '<p>CARFORSALE.UA це український сервіс продажу авто через соцмережі. Ми працюємо вже <b>6 років</b> і щодня публікуємо оголошення власників так, щоб їх побачили тисячі потенційних покупців: у власних сторінках, у партнерських спільнотах, на сайті та в мобільних застосунках.</p>'
-     '<p>Засновник проєкту Роман Драпак створював сервіс як чесну альтернативу великим авторинкам: без прихованих платежів, без нав’язливої реклами і з прямим контактом між власником і покупцем.</p>'
-     '<p>Мета проста: щоб авто продавалось швидко, а власник не платив щомісяця за те, щоб його оголошення не загубилось.</p></div></div>'
-     '<h2>Одна екосистема замість окремих майданчиків</h2><p>Зазвичай оголошення розміщують у одному місці. Ми поєднали в одному сервісі все, що потрібно для продажу:</p>'
-     '<div class="g2"><div class="card"><h2>Соцмережі</h2><p class="k">Основний канал охоплення: Instagram (25,6 тис.), Facebook (21 тис.), TikTok (33,3 тис. вподобань) і Telegram. Оголошення бачать одразу після публікації.</p></div>'
-     '<div class="card"><h2>Партнерська мережа</h2><p class="k">Тематичні авто-групи й сторінки партнерів із загальною аудиторією понад 2,27 млн підписників. Ваше авто публікується і в них.</p></div>'
-     '<div class="card"><h2>Сайт і каталог</h2><p class="k">Окрема сторінка кожного авто з фото, описом, ціною та прямим телефоном власника. Каталог доступний усім, хто шукає авто.</p></div>'
-     '<div class="card"><h2>Мобільні застосунки</h2><p class="k">Два мобільні застосунки CARFORSALE.UA в App Store. Власники керують оголошеннями, а покупці переглядають актуальні пропозиції з усієї України.</p></div></div>'
-     '<h2>Чим наш підхід відрізняється</h2><div class="g2"><div class="card"><h2>Класична дошка оголошень</h2><ul><li>Оголошення бачать лише ті, хто зайшов на сайт чи в застосунок</li><li>Щоб піднятись угору, потрібне платне просування («топ»)</li><li>Просування діє обмежений час, далі треба платити знову</li></ul></div>'
-     '<div class="card"><h2>CARFORSALE.UA</h2><ul><li>Охоплення одразу: соцмережі й партнери, а не очікування трафіку</li><li>Реклама триває до продажу авто, без щомісячних доплат за «топ»</li><li>Оплата лише після публікації, коли ви вже бачите результат</li></ul></div></div>'
-     '<p>Власник отримує охоплення в соцмережах і водночас присутність на сайті та в застосунку. Такий комплексний підхід (соцмережі, партнери, сайт і застосунки в одному сервісі) і є нашою відмінністю.</p>'
-     '<h2>Досвід і репутація</h2><ul><li><b>6 років</b> безперервної роботи з власниками авто по всій Україні</li><li>Понад <b>9 000 публікацій</b> авто клієнтів лише на попередній Instagram-сторінці</li><li><b>Сотні проданих авто</b> через наші майданчики</li><li><b>Сотні відгуків</b> і реальні переписки з клієнтами, які ми публікуємо в Instagram (рубрика «Відгуки»)</li><li>Оцінка <b>5,0</b> у Google Maps</li></ul>'
-     '<p>Наш попередній Instagram-акаунт мав близько <b>170 тис. підписників</b>. Його було втрачено внаслідок масових скарг (за нашою інформацією, від недобросовісних конкурентів). Ми не зупинились: запустили нову сторінку, яка вже має 25,6 тис. підписників, і продовжили працювати з тими самими клієнтами та принципами.</p>'
-     '<p><a class="btn o" href="/reviews/">Читати відгуки</a><a class="btn o" href="https://www.instagram.com/carforsale.ua_online/">Наш Instagram</a></p>'
-     '<h2>Наші принципи</h2><div class="g2"><div class="card"><h2>Прозорість</h2><p class="k">Ціни відомі заздалегідь, прихованих платежів немає.</p></div><div class="card"><h2>Оплата після результату</h2><p class="k">Ви платите лише після публікації, коли отримали посилання на пост.</p></div><div class="card"><h2>Без посередників</h2><p class="k">Номер телефону власника вказаний у публікації: покупці дзвонять напряму.</p></div><div class="card"><h2>Реклама до продажу</h2><p class="k">Оголошення працює, доки авто не знайде нового власника.</p></div></div>'
-     '<h2>Де нас знайти</h2><ul><li>Instagram: <a href="https://www.instagram.com/carforsale.ua_online/">carforsale.ua_online</a></li><li>TikTok: <a href="https://www.tiktok.com/@car.forsale">@car.forsale</a></li><li>Telegram-канал: <a href="https://t.me/carforsaleua">t.me/carforsaleua</a></li><li>Facebook: <a href="https://www.facebook.com/people/Carforsaleua/61557268495368/">Carforsale.ua</a></li><li>Застосунки: <a href="https://apps.apple.com/ua/search?term=carforsale.ua">App Store</a> · <a href="https://play.google.com/store/search?q=carforsale.ua&c=apps">Google Play</a></li><li>Адреса: вул. Соборна, Рівне. Працюємо по всій Україні</li><li>Телефон: <a href="tel:+380731063852">+380 73 106 38 52</a>, пошта: <a href="mailto:carforsaleua@gmail.com">carforsaleua@gmail.com</a></li></ul>') + partners_html()
-    ash = {"@context": "https://schema.org", "@type": "AboutPage", "name": "Про CARFORSALE.UA", "url": SITE + p, "inLanguage": "uk",
-           "about": {"@type": "Organization", "name": "CARFORSALE.UA", "url": SITE + "/", "founder": {"@type": "Person", "name": "Роман Драпак"},
-                     "address": {"@type": "PostalAddress", "streetAddress": "вул. Соборна", "addressLocality": "Рівне", "addressCountry": "UA"},
-                     "sameAs": ["https://www.instagram.com/carforsale.ua_online/", "https://www.tiktok.com/@car.forsale", "https://t.me/carforsaleua", "https://www.facebook.com/people/Carforsaleua/61557268495368/"]}}
-    page(p, "Про нас: CARFORSALE.UA, 6 років продажу авто в соцмережах", "CARFORSALE.UA: 6 років, екосистема з соцмереж, партнерів, сайту й застосунків, сотні проданих авто та відгуків. Дізнайтесь, чим наш підхід відрізняється.", "Про CARFORSALE.UA: екосистема продажу авто",
-         ab, [(p, "Про нас")], ash, lead="Шість років ми допомагаємо власникам продавати авто швидко: через соцмережі, партнерів, сайт і мобільні застосунки. Без посередників і прихованих платежів."); yield p
+.tm{border-top:1px solid var(--ln)}
+.tm-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px}
+.tm-head p{color:var(--mut);max-width:560px;margin:10px 0 0}
+.tm-nav{display:flex;gap:8px;flex:none}.tm-nav button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(225,29,42,.7);background:#0b0b0b;color:#fff;font-size:22px;cursor:pointer;transition:.2s}.tm-nav button:hover{background:var(--red)}
+.tm-track{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 14px;scrollbar-width:none;scroll-behavior:smooth}.tm-track::-webkit-scrollbar{display:none}
+.tm-card{flex:0 0 min(300px,78vw);scroll-snap-align:start;background:var(--p);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;transition:transform .3s,border-color .3s,box-shadow .3s}
+.tm-card:hover{transform:translateY(-5px);border-color:var(--red);box-shadow:0 18px 50px rgba(225,29,42,.2)}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+.tm-card::before,.orb::before{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;padding:2px;pointer-events:none;
+ background:conic-gradient(from var(--ang),transparent 0deg 240deg,rgba(225,29,42,.35) 300deg,#ff3b47 358deg,transparent 360deg);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.tm-card.vis::before,.orb.vis::before{animation:tmSpin 7s linear infinite}.tm-card:nth-child(even)::before{animation-delay:-3.5s}
+@keyframes tmSpin{to{--ang:360deg}}
+@media(prefers-reduced-motion:reduce){.tm-card.vis::before,.orb.vis::before{animation:none;--ang:260deg}}
+.tm-ph{position:relative;aspect-ratio:4/5;overflow:hidden;background:#000}
+.tm-ph img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;transition:transform .6s}.tm-card:hover .tm-ph img{transform:scale(1.04)}
+.tm-ph::after{content:'';position:absolute;inset:auto 0 0;height:55%;background:linear-gradient(transparent,rgba(7,7,7,.95))}
+.tm-cap{position:absolute;left:16px;right:70px;bottom:14px;z-index:2}.tm-cap h3{font-size:17px;line-height:1.2}.tm-cap p{margin:4px 0 0;color:var(--r2);font-weight:700;font-size:13.5px}
+.tm-badge{position:absolute;right:12px;bottom:12px;z-index:2;width:44px;height:44px;border-radius:50%;background:#000 url(assets/logo.png) center/cover;border:2px solid var(--red)}
+.tm-in{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.tm-ver{align-self:flex-start;border:1px solid rgba(225,29,42,.7);border-radius:99px;padding:3px 10px;font-size:11.5px}.tm-ver::before{content:'✓ ';color:var(--r2);font-weight:800}
+.tm-do{color:var(--mut);font-size:13.5px;margin:0}
+.tm-ct{list-style:none;margin:auto 0 0;padding:0;display:grid;gap:6px;font-size:13.5px}.tm-ct span{display:block;color:var(--mut);font-size:12px}.tm-ct a{border-bottom:1px solid var(--ln)}.tm-ct a:hover{border-color:var(--red)}
+.tm-bt{display:flex;gap:8px}.tm-bt .btn{flex:1;padding:10px 8px;font-size:13px}
+.tm-bar{height:3px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:6px;position:relative;overflow:hidden}.tm-bar i{position:absolute;top:0;bottom:0;background:var(--red);border-radius:2px;transition:left .15s,width .15s}
+.tm:not(.can) .tm-nav,.tm:not(.can) .tm-bar{display:none}
+.tm-warn{margin-top:22px;padding:16px 18px;border:1px dashed rgba(255,255,255,.18);border-radius:var(--r);color:var(--mut);font-size:14px}.tm-warn b{color:#fff}.tm-warn a{color:#fff;text-decoration:underline}
+@media(max-width:900px){.tm-nav{display:none}.tm-track{margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:0 16px}.tm-warn{font-size:12.5px}}
+.brand{display:flex;align-items:center;gap:10px}.brand span{font:900 italic 19px Montserrat,Inter,sans-serif;letter-spacing:.3px;white-space:nowrap}.brand b{color:var(--r2);font-weight:900}
+.kp{overflow:hidden}.kp::before{content:'';position:absolute;top:0;left:0;height:2px;width:30%;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:kpSw 5s linear infinite}
+@keyframes kpSw{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+.orb{position:relative}
+dialog{overflow-y:auto}.lbi{margin-top:12px}.lbi b{font:800 18px Montserrat,Inter,sans-serif;display:block}.lbi small{color:var(--mut);display:block;margin-top:2px}
+.ld{margin-top:12px;font-size:14.5px;line-height:1.7;color:#ddd}.ld .sp{height:10px}.ld .h{font-weight:700;color:#fff}
+.lbb{position:sticky;bottom:-14px;background:#0b0b0b;padding:12px 0 2px;margin-top:10px;border-top:1px solid var(--ln)}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}.ladder span{padding:8px 14px;border:1px solid var(--ln);border-radius:99px;background:#0d0d0d;font-size:13px}.ladder span:first-child{border-color:rgba(225,29,42,.7)}.ladder i{color:var(--r2);font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.chips span{font-size:11px;border:1px solid var(--ln);border-radius:99px;padding:3px 9px;color:#ddd}.chips span.n{border-color:rgba(225,29,42,.7);background:rgba(225,29,42,.15);color:#fff}
+.card li.n{color:#fff;font-weight:600}.card li.n::before{content:'＋'}
+.stx{border-top:1px solid var(--ln)}
+.st-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}.st-tabs button{border:1px solid var(--ln);background:#0b0b0b;color:#cfcfcf;border-radius:99px;padding:8px 16px;font:600 13px Inter,sans-serif;cursor:pointer;transition:.2s}.st-tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.st-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}.st-track::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:.9fr 2.1fr;gap:22px;background:linear-gradient(180deg,#141414,#0e0e0e);border:1px solid var(--ln);border-radius:var(--r);padding:22px;min-width:0}
+.sl h3{font-size:24px}.sl-h p{color:var(--mut);margin:6px 0 16px;font-size:13px}
+.pf{display:block;position:relative;border:1px solid var(--ln);border-radius:12px;overflow:hidden;padding:0;background:#000;cursor:zoom-in;max-width:230px;width:100%}.pf img{width:100%;height:150px;object-fit:cover;object-position:top;opacity:.85;transition:.3s}.pf:hover img{opacity:1;transform:scale(1.03)}.pf span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,rgba(0,0,0,.92));padding:20px 10px 8px;font-size:12px;color:#fff;text-align:left}
+.sl-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-content:center}
+.mt{background:#0b0b0b;border:1px solid var(--ln);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}.mt span{color:var(--mut);font-size:12.5px}.mt b{font:800 clamp(24px,2.8vw,34px)/1.05 Montserrat,Inter,sans-serif}.mt em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--mut)}.mt em.up{color:#3ddc84}.mt em.dn{color:#ff6670}
+.cf-wrap{min-width:0}.cf{position:relative;height:430px}
+.ap{position:absolute;left:50%;top:50%;width:172px;aspect-ratio:9/19;padding:0;border:6px solid #1b1b1b;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;transform:translate(-50%,-50%) translateX(calc(var(--x,0)*1px)) scale(var(--s,1));opacity:var(--o,1);z-index:var(--z,1);filter:brightness(var(--b,1));transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .4s,filter .5s,box-shadow .5s;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.ap img{width:100%;height:100%;object-fit:cover;object-position:top}.ap.on{box-shadow:0 30px 90px rgba(225,29,42,.4)}
+.cfc{text-align:center;color:var(--mut);font-size:13px;min-height:20px;margin:6px 0 0}
+@media(max-width:900px){.brand span{font-size:14px}.ag{grid-template-columns:1fr;gap:10px}.cf{height:340px}.ap{width:136px}.sl{grid-template-columns:1fr;padding:16px}.sl-g{grid-template-columns:repeat(2,1fr)}.pf{max-width:100%}.mt b{font-size:22px}.ld{font-size:13.5px}.ladder span{font-size:12px;padding:6px 11px}}
+@media(max-width:360px){.brand span{display:none}}
+@media(prefers-reduced-motion:reduce){.kp::before{animation:none;opacity:.4}}
+.links{white-space:nowrap;gap:18px}nav{gap:18px}.nav-t{white-space:nowrap}
+.mt{min-width:0}.mt b{display:block;white-space:nowrap;overflow:hidden;font-size:clamp(22px,2.4vw,30px);line-height:1.1}
+@media(max-width:1180px){.mgr{display:none}}
+@media(max-width:1000px){.brand span{display:none}}
+@media(max-width:900px){.brand span{display:inline;font-size:14px}}
+@media(max-width:360px){.brand span{display:none}}
+#pfd{width:fit-content;max-width:94vw;max-height:96vh;padding:10px}#pfd img{display:block;width:auto;max-width:100%;height:auto;max-height:calc(96vh - 22px);margin:0 auto}
+.ap{width:160px;aspect-ratio:9/19.5;background:#000}.ap img{object-fit:contain;object-position:center}
+@media(max-width:900px){.ap{width:128px}.cf{height:330px}}
+[hidden]{display:none!important}
+dialog#lb{padding:0;overflow:hidden;flex-direction:column;border-radius:18px;width:min(94vw,max(300px,calc((100dvh - 230px)*4/3)),900px);max-height:calc(100dvh - 20px)}
+dialog#lb[open]{display:flex}
+#lb #li{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:0;flex:none}
+#lb .lbi{padding:14px 16px 8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
+#lb .lbb{position:static;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);background:#0b0b0b;flex:none}
+.x{top:10px;right:10px;width:44px;height:44px;background:var(--red);border:2px solid #fff;font-size:22px;font-weight:700;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.7);z-index:30}.x:hover{background:#ff2f3c}
+body:has(dialog[open]){overflow:hidden}
+#lh{margin-top:12px}#lh.on{background:var(--red);border-color:var(--red)}
+.lpart{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.lp-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+.lp-wrap .lp{flex:1 1 auto}
+.lp-post{flex:none;padding:6px 10px;border-radius:10px;border:1px solid rgba(225,29,42,.7);background:rgba(225,29,42,.14);color:#fff;font-size:11.5px;font-weight:700;white-space:nowrap;transition:.2s}
+.lp-post:hover{background:var(--red)}
+.lp{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--ln);border-radius:12px;background:#0d0d0d;min-width:0}a.lp:hover{border-color:var(--red)}
+.lp img,.lp i{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:#222}.lp span{min-width:0}.lp b{display:block;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lp small{color:var(--mut);font-size:11.5px}
+.pt{border-top:1px solid var(--ln)}.pt-lead{color:var(--mut);margin:10px 0 0;max-width:560px}
+.pt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.pt-grid:not(.open) .pc:nth-child(n+7){display:none}
+.pc{position:relative;display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,#141414,#0e0e0e);border:1px solid var(--ln);border-radius:var(--r);padding:18px;overflow:hidden;opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s,border-color .3s,box-shadow .3s;transition-delay:calc(var(--i,0)*70ms)}
+.pc.in{opacity:1;transform:none}.pc:hover{border-color:var(--red);box-shadow:0 14px 40px rgba(225,29,42,.18);transform:translateY(-4px)}
+.pc::before{content:'';position:absolute;top:0;left:0;height:2px;width:40%;background:linear-gradient(90deg,transparent,var(--red),transparent);transform:translateX(-120%)}.pc:hover::before{animation:kpSw 1.6s linear infinite}
+.pc-top{display:flex;gap:12px;align-items:center;min-width:0}.pc-logo{width:56px;height:56px;border-radius:50%;border:2px solid rgba(225,29,42,.7);overflow:hidden;background:#000;flex:none;display:grid;place-items:center}.pc-logo img{width:100%;height:100%;object-fit:cover}.pc-logo b{font:800 22px Montserrat,Inter,sans-serif;color:var(--r2)}
+.pc h3{font-size:16px;line-height:1.2}.pc-f{font-size:12.5px;color:var(--mut)}.pc-f b{color:#fff}
+.pc p{margin:0;color:var(--mut);font-size:13.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pc .btn{margin-top:auto;align-self:flex-start}.pt-more{text-align:center;margin-top:22px}
+.bm{padding:34px 0 40px;border-top:1px solid var(--ln);position:relative;overflow:hidden}
+.bm::before{content:'';position:absolute;top:0;left:0;height:2px;width:30%;background:linear-gradient(90deg,transparent,var(--red),transparent);animation:kpSw 7s linear infinite}
+.bm-t{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:0 16px 18px}
+.bm-m{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.bm-tr{display:flex;width:max-content;animation:bmGo 50s linear infinite;padding:6px 0}.bm-m:hover .bm-tr,.bm:not(.vis) .bm-tr{animation-play-state:paused}
+@keyframes bmGo{to{transform:translateX(-50%)}}
+.bm-i{display:flex;align-items:center;flex:none;position:relative;padding-right:64px;font:italic 800 24px Montserrat,Inter,sans-serif;color:#8a8a8a;white-space:nowrap;text-transform:uppercase;transition:color .3s}
+.bm-i::after{content:'◆';position:absolute;right:26px;top:50%;transform:translateY(-50%);color:var(--red);font-size:11px;font-style:normal}.bm-i:hover{color:#fff}
+.bm-i img{height:38px;width:auto;filter:grayscale(1) brightness(1.6);opacity:.7;transition:.3s}.bm-i:hover img{filter:none;opacity:1}
+@media(max-width:900px){.pt-grid{grid-template-columns:repeat(2,1fr);gap:10px}.pt-grid:not(.open) .pc:nth-child(n+5){display:none}.pc{padding:12px;gap:8px}.pc-logo{width:42px;height:42px}.pc h3{font-size:13px}.pc-f{font-size:11px}.pc p{font-size:12px;-webkit-line-clamp:2}.pc .btn{width:100%;padding:8px 6px;font-size:12px}.bm-i{font-size:18px;padding-right:44px}.bm-i::after{right:18px}.lpart{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.pc{opacity:1;transform:none;transition:none}.bm-tr{animation:none;flex-wrap:wrap;justify-content:center;width:auto}.bm-m{-webkit-mask-image:none;mask-image:none}.bm::before{animation:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.il{padding:56px 0;border-top:1px solid #222}.il h2{font-size:clamp(22px,3vw,32px);margin-bottom:10px}.il p{color:#a9a9b4;margin:0 0 18px}.il-n{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0}.il-n a{color:#a9a9b4;text-decoration:none}.il-n a:hover{color:#fff}.il-big a{border:1px solid #333;border-radius:99px;padding:9px 18px;color:#fff}.il-big a:hover{border-color:#e11d2a}.tag,.b1,.b1 *{color:#fff}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i1" viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zm8 0a3 3 0 100-6 3 3 0 000 6zM9 13c-3 0-7 1.5-7 4.5V20h14v-2.5C16 14.5 12 13 9 13zm8 .2c2.8.3 5 1.600 5 4.300V20h-4v-2.500c0-1.700-.4-3.100-1-4.300z"/></symbol>
+<symbol id="i2" viewBox="0 0 24 24"><path d="M12 5C6.500 5 2.700 9 1 12c1.700 3 5.500 7 11 7s9.300-4 11-7c-1.700-3-5.500-7-11-7zm0 11a4 4 0 110-8 4 4 0 010 8zm0-2a2 2 0 100-4 2 2 0 000 4z"/></symbol>
+<symbol id="i3" viewBox="0 0 24 24"><path d="M5 11l1.500-4.500A2 2 0 018.400 5h7.200a2 2 0 011.900 1.500L19 11a2 2 0 011.500 2v4h-2v1.500h-3V17H7.500v1.500h-3V17h-2v-4A2 2 0 015 11zm2-.5h10l-1-3H8zM6.500 15a1.200 1.200 0 100-2.400 1.200 1.200 0 000 2.400zm11 0a1.200 1.200 0 100-2.400 1.200 1.200 0 000 2.400z"/></symbol>
+<symbol id="i4" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.400 9.300-8 11-4.600-1.700-8-6-8-11V5zm-1.200 13l5-5-1.400-1.400-3.600 3.600-1.600-1.600L7.800 12z"/></symbol>
+</defs></svg>
 
+<header id="hd"><nav class="w">
+ <a href="#top" class="brand" aria-label="CARFORSALE.UA"><img decoding="async" src="assets/logo.png" alt="" width="46" height="46"><span>CAR<b>FOR</b>SALE.UA</span></a>
+ <div class="links" id="lk"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a></div>
+ <a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b2 sm nav-t mgr" data-href="link.manager" data-k="btn.manager_nav">Написати менеджеру</a>
+ <a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.nav_sell" data-k="btn.sell">Продати авто</a>
+ <button class="burger" id="bg" aria-label="Меню">☰</button>
+</nav></header>
 
-ART_DATE = "2026-12-10"
-DATES = {"yaki-dokumenty-potribni-dlya-prodazhu-avto": "2026-12-12", "yak-otsiniti-avto-pered-prodazhem": "2026-12-12", "chomu-oholoshennia-v-topi-ne-prodaie-avto": "2026-12-12"}
-ARTICLES = [
- ("yak-prodaty-avto-bez-perekupiv", "Як продати авто без перекупників: покроковий план", "Як продати авто самостійно й не потрапити на перекупів: ціна, документи, опис, перевірка покупця та безпечна угода.", "Як продати авто без перекупників",
-  "<p>Перекупи пишуть першими й просять знижку «на місці». Щоб продати авто за справедливу ціну напряму, потрібна підготовка. Ось покроковий план.</p>"
-  "<h2>1. Визначте ціну за ринком</h2><p>Знайдіть 5-10 схожих авто (марка, рік, пробіг, стан) і порівняйте ціни. Закладайте невеликий запас на торг, але не завищуйте суму вдвічі: такі оголошення ігнорують.</p>"
-  "<h2>2. Підготуйте документи</h2><p>Перевірте техпаспорт, документи на власність і відсутність обтяжень. Покупці охочіше телефонують, коли в описі зазначено, що документи в порядку.</p>"
-  "<h2>3. Чесно опишіть авто</h2><p>Вкажіть рік, пробіг, двигун, коробку, комплектацію, стан і що вже замінено. Чесний опис відсіює тих, хто приїде «просто подивитись» і поторгуватись.</p>"
-  "<h2>4. Зробіть якісні фото</h2><p>Це половина успіху. Про зйомку читайте в статті <a href=\"/blog/yak-sfotografuvaty-avto-dlya-prodazhu/\">Як сфотографувати авто для продажу</a>.</p>"
-  "<h2>5. Розмістіть оголошення там, де вас побачать</h2><p>Чим більше людей побачить авто, тим швидше з'явиться покупець. Ми публікуємо оголошення в Instagram, Facebook, TikTok, Telegram і у партнерських спільнотах, а покупці дзвонять напряму власнику. Деталі: <a href=\"/tariffs/\">тарифи</a>.</p>"
-  "<h2>6. Безпечна угода</h2><p>Зустрічайтесь у людному місці, не передавайте документи до оплати, договір купівлі-продажу оформлюйте у сервісному центрі МВС. Остерігайтесь тих, хто просить передоплату або надсилає чужі посилання.</p>"),
- ("yak-sfotografuvaty-avto-dlya-prodazhu", "Як сфотографувати авто для продажу: 10 порад", "Як зробити фото авто, які продають: світло, ракурси, салон, двигун і чесне фото недоліків. Прості поради без дорогої техніки.", "Як сфотографувати авто для продажу",
-  "<p>Хороші фото збільшують кількість дзвінків. Дорога камера не потрібна, вистачить телефону й години вільного часу.</p>"
-  "<h2>Підготовка</h2><ul><li>Помийте авто й пропилососьте салон.</li><li>Приберіть з салону особисті речі.</li><li>Оберіть нейтральне тло: чистий двір, паркінг, зелень.</li></ul>"
-  "<h2>Світло</h2><p>Найкраще знімати вранці або ввечері, коли сонце м'яке. Уникайте прямого південного сонця, воно дає відблиски й різкі тіні.</p>"
-  "<h2>Обов'язкові ракурси</h2><ul><li>Спереду під кутом 45° та ззаду під кутом 45°.</li><li>Збоку, на весь профіль.</li><li>Салон: передні сидіння, задній ряд, панель приладів із пробігом.</li><li>Багажник, двигун, колеса й диски.</li></ul>"
-  "<h2>Чесність</h2><p>Сфотографуйте подряпини чи сколи. Покупець, який побачив недолік на фото, не торгуватиметься через нього на місці.</p>"
-  "<h2>Формат</h2><p>Знімайте горизонтально, без фільтрів і рамок. Після цього <a href=\"/prodazh-avto-instagram/\">розмістіть авто в Instagram</a> або в інших соцмережах через CARFORSALE.UA.</p>"),
- ("yak-prodaty-avto-cherez-instagram", "Як продати авто через Instagram в Україні", "Як продати авто через Instagram: формат публікації, фото, опис, ціна, контакти й що дає розміщення на великій тематичній сторінці.", "Як продати авто через Instagram",
-  "<p>Instagram давно став майданчиком, де шукають авто: покупці гортають стрічку й одразу бачать фото та ціну. Ось що важливо.</p>"
-  "<h2>Що має бути в публікації</h2><ul><li>Чітке фото й назва авто.</li><li>Рік, пробіг, двигун, коробка, стан.</li><li>Ціна й місто.</li><li>Прямий номер телефону власника.</li></ul>"
-  "<h2>Чому важлива велика сторінка</h2><p>На своїй сторінці без підписників оголошення майже ніхто не побачить. Наш акаунт carforsale.ua_online має 25,6 тис. підписників, а оголошення бачать ще й у інших наших майданчиках і в партнерських спільнотах. Детальніше: <a href=\"/prodazh-avto-instagram/\">продаж авто через Instagram</a>.</p>"
-  "<h2>Скільки це коштує</h2><p>Від 350 ₴, причому оплата лише після публікації, коли ми надіслали вам посилання на пост. Реклама триває до продажу. Усі тарифи на сторінці <a href=\"/tariffs/\">Тарифи</a>.</p>"
-  "<h2>Як розмістити</h2><p>Напишіть менеджеру в <a href=\"https://t.me/Mr_carforsale\">Telegram</a> або подайте заявку на головній сторінці: надішліть фото й короткий опис, решту ми зробимо самі.</p>"),
- ("yaki-dokumenty-potribni-dlya-prodazhu-avto", "Які документи потрібні для продажу авто в Україні", "Які документи підготувати для продажу авто в Україні: свідоцтво про реєстрацію, паспорт, ІПН, договір у сервісному центрі МВС та перевірка обтяжень.", "Які документи потрібні для продажу авто в Україні",
-  "<p>Чим краще підготовлені документи, тим швидше проходить продаж авто і тим менше питань виникає в покупця. Ось що варто зібрати заздалегідь.</p>"
-  "<h2>Документи на авто</h2><ul><li><b>Свідоцтво про реєстрацію транспортного засобу</b> (техпаспорт).</li><li>Документи, які підтверджують право власності (договір купівлі-продажу, довідка-рахунок тощо).</li><li>Сервісна книжка й чеки на обслуговування (необов'язково, але підвищують довіру).</li></ul>"
-  "<h2>Документи продавця</h2><ul><li>Паспорт власника (ID-картка або книжечка).</li><li>Реєстраційний номер облікової картки платника податків (РНОКПП, ІПН).</li><li>Якщо авто у спільній власності подружжя, може знадобитися згода другого з подружжя.</li></ul>"
-  "<h2>Перевірте авто перед продажем</h2><p>Переконайтеся, що на авто немає арешту, застави чи заборони відчуження. Покупець з великою ймовірністю перевірить це сам, тож краще дізнатися першим. Перевірити авто за державним номером можна в офіційних сервісах МВС.</p>"
-  "<h2>Оформлення угоди</h2><p>Договір купівлі-продажу авто в Україні оформлюють у <b>сервісному центрі МВС</b> або у нотаріуса. Умови й перелік документів можуть змінюватися, тому перед угодою зателефонуйте в центр і уточніть актуальний перелік.</p>"
-  "<h2>Чого уникати</h2><ul><li>Продажу за довіреністю від третіх осіб без перевірки документів.</li><li>Передачі авто й документів до повної оплати.</li><li>Підозрілих покупців, які пропонують чеки та переказ, не побачивши авто.</li></ul>"
-  "<p>Податкові питання (оподаткування доходу від продажу) залежать від вашої ситуації, тому уточніть їх у податковій службі або у фахівця. Для швидкого пошуку покупця <a href=\"/tariffs/\">розмістіть авто через CARFORSALE.UA</a>, а розмову про документи ведіть уже з покупцем, який подзвонив напряму.</p>"
-  "<p>Читайте також: <a href=\"/blog/yak-prodaty-avto-bez-perekupiv/\">Як продати авто без перекупників</a>.</p>"),
- ("yak-otsiniti-avto-pered-prodazhem", "Як оцінити авто перед продажем і визначити ціну", "Як правильно оцінити авто перед продажем: порівняння аналогів, вплив року, пробігу й стану, запас на торг та типові помилки у ціні.", "Як правильно оцінити авто перед продажем",
-  "<p>Ціна визначає, скільки дзвінків ви отримаєте. Занадто висока відлякує покупців, занадто низька означає втрачені гроші. Ось простий порядок оцінки.</p>"
-  "<h2>1. Знайдіть схожі пропозиції</h2><p>Підберіть 8-10 авто тієї ж марки, моделі, покоління, з близьким роком, пробігом, типом двигуна й коробкою. Перегляньте <a href=\"/cars/\">каталог CARFORSALE.UA</a> і оголошення на інших майданчиках. Орієнтуйтеся на ціни авто, які реально продаються, а не на найвищі побажання.</p>"
-  "<h2>2. Врахуйте ключові фактори</h2><ul><li><b>Рік і покоління</b>: різниця навіть у один рік може змінити ціну.</li><li><b>Пробіг</b>: порівнюйте з середнім для такого віку.</li><li><b>Стан кузова й салону</b>: сколи, пошкоджене фарбування, зношені сидіння.</li><li><b>Комплектація</b> та наявність додаткових опцій.</li><li><b>Історія обслуговування</b>: чеки й сервісна книжка додають довіри.</li><li><b>ДТП і ремонти</b>: чесне зазначення зазвичай кращe, ніж «сюрприз» на огляді.</li></ul>"
-  "<h2>3. Зробіть діагностику</h2><p>Короткий огляд на СТО (двигун, підвіска, електроніка) допоможе обґрунтувати ціну. Покупці охочіше погоджуються на заявлену суму, коли бачать підтвердження стану.</p>"
-  "<h2>4. Закладіть запас на торг</h2><p>Майже кожен покупець торгується. Визначте мінімальну ціну, за яку ви готові продати, і додайте до неї невеликий запас. Не завищуйте суму вдвічі, бо такі оголошення просто ігнорують.</p>"
-  "<h2>5. Звіряйте ціну з відгуком ринку</h2><p>Якщо за 1-2 тижні немає дзвінків, імовірно, ціна вища за ринкову або оголошення мало людей бачили. Перше виправляється ціною, друге охопленням: <a href=\"/prodazh-avto-instagram/\">розмістіть авто в соцмережах</a>, де його побачить широка аудиторія.</p>"
-  "<p>Читайте також: <a href=\"/blog/yak-sfotografuvaty-avto-dlya-prodazhu/\">Як сфотографувати авто для продажу</a>.</p>"),
- ("chomu-oholoshennia-v-topi-ne-prodaie-avto", "Чому оголошення в «топі» не завжди продає авто", "Чому топ-оголошення не гарантує продаж авто, у чому різниця між дошкою оголошень і продажем через соцмережі та чому реклама в Instagram, Facebook, TikTok і Telegram працює швидше.", "Чому оголошення в «топі» не завжди продає авто",
-  "<p>Багато власників думають так: заплачу за «топ», і авто продасться. Іноді це спрацьовує, але часто гроші витрачаються, а дзвінків немає. Розберемося, чому так буває і який підхід до того, щоб продати авто швидко, працює надійніше.</p>"
-  "<h2>Що таке «топ» оголошення і як він працює</h2><p>«Топ», або платне просування оголошення, піднімає ваше авто вгору в списку на сайті чи в застосунку дошки оголошень. Він збільшує видимість серед тих, хто вже зайшов на цей майданчик і шукає авто. Просування, як правило, діє обмежений час, а коли воно завершується, оголошення знову опускається в списку, і для повторного піднімання потрібна нова оплата.</p>"
-  "<h2>Чому «топ» не гарантує продаж авто</h2><ul><li><b>Аудиторія обмежена майданчиком.</b> Вас бачать лише ті, хто прийшов на цей сайт і шукає саме таке авто.</li><li><b>Конкуренція в топі.</b> Платять багато власників, тож «топ» стає тісним.</li><li><b>Дія тимчасова.</b> Після закінчення оплаченого періоду видимість падає.</li><li><b>Результат залежить від ціни й фото.</b> Якщо ціна завищена, а фото слабкі, навіть топ не принесе дзвінків.</li><li><b>Повторні витрати.</b> Якщо авто не продалось, доводиться платити знову й знову.</li></ul>"
-  "<h2>Як працює продаж авто через соцмережі</h2><p>Соцмережі показують оголошення людям, які не шукали авто активно, але бачать у стрічці цікаву пропозицію: на сторінці з великою аудиторією, у відео, у групі авто-ентузіастів. Тому <a href=\"/prodazh-avto-instagram/\">реклама авто в Instagram</a>, <a href=\"/prodazh-avto-facebook/\">у Facebook</a>, <a href=\"/prodazh-avto-tiktok/\">у TikTok</a> і <a href=\"/prodazh-avto-telegram/\">в Telegram</a> дає охоплення одразу після публікації, а не після того, як хтось випадково відкриє потрібну категорію на сайті.</p>"
-  "<h2>Як працюємо ми в CARFORSALE.UA</h2><ul><li>Публікуємо авто на власних сторінках: Instagram (25,6 тис. підписників), Facebook, TikTok і Telegram.</li><li>Додаємо оголошення в партнерські спільноти: загальна аудиторія мережі понад 2,27 млн.</li><li>Розміщуємо авто на сайті й у мобільних застосунках.</li><li>Вказуємо в публікації прямий телефон власника, покупці дзвонять без посередників.</li><li>Оплата лише <b>після публікації</b>, коли ми надіслали посилання на пост. Вартість від 350 грн.</li><li>Реклама триває <b>до продажу авто</b>, без щомісячних доплат за «топ».</li></ul>"
-  "<h2>Порівняння: «топ» і продаж через соцмережі</h2><div class=\"g2\"><div class=\"card\"><h2>Платний «топ»</h2><ul><li>Видно на одному майданчику</li><li>Діє обмежений час</li><li>Щоб підтримувати позицію, потрібні повторні платежі</li></ul></div><div class=\"card\"><h2>Соцмережі й партнери</h2><ul><li>Охоплення в кількох мережах одночасно</li><li>Реклама до продажу авто</li><li>Оплата після публікації, ціна від 350 грн</li></ul></div></div>"
-  "<h2>Що ще впливає на швидкий продаж</h2><p>Жоден канал не замінює правильну ціну й хороші фото. Звірте ціну з ринком (<a href=\"/blog/yak-otsiniti-avto-pered-prodazhem/\">як оцінити авто</a>), зробіть якісні знімки (<a href=\"/blog/yak-sfotografuvaty-avto-dlya-prodazhu/\">поради зі зйомки</a>) і підготуйте <a href=\"/blog/yaki-dokumenty-potribni-dlya-prodazhu-avto/\">документи</a>. Тоді охоплення в соцмережах перетворюється на дзвінки.</p>"
-  "<h2>Часті питання</h2><h3>Чи можна продати авто швидко без перекупників?</h3><p>Так: розмістіть оголошення з прямим номером власника в соцмережах і партнерських групах, і покупці телефонуватимуть напряму.</p><h3>Скільки коштує розмістити авто в соцмережах?</h3><p>Базове розміщення у CARFORSALE.UA від 350 грн, оплата після публікації. Деталі на сторінці <a href=\"/tariffs/\">Тарифи</a>.</p><h3>Яка соцмережа найкраща для продажу авто?</h3><p>Найкраще працює поєднання: Instagram і TikTok дають візуальне охоплення, Facebook і Telegram приводять покупців із авто-груп.</p>"),
-]
-def blog():
-    page_links = []
-    for slug, title, desc, h1, body in ARTICLES:
-        p = f"/blog/{slug}/"
-        sch = {"@context": "https://schema.org", "@type": "Article", "headline": h1, "description": desc, "datePublished": DATES.get(slug, ART_DATE), "dateModified": DATES.get(slug, ART_DATE), "inLanguage": "uk",
-               "mainEntityOfPage": SITE + p, "image": SITE + "/assets/og.jpg", "author": {"@type": "Organization", "name": "CARFORSALE.UA", "url": SITE + "/"},
-               "publisher": {"@type": "Organization", "name": "CARFORSALE.UA", "logo": {"@type": "ImageObject", "url": SITE + "/assets/logo.png"}}}
-        page(p, title + (" | CARFORSALE.UA" if len(title) <= 40 else ""), desc, h1, f'<p class="k">Автор: CARFORSALE.UA · Опубліковано <time datetime="{DATES.get(slug, ART_DATE)}">{DATES.get(slug, ART_DATE)[8:]}.{DATES.get(slug, ART_DATE)[5:7]}.{DATES.get(slug, ART_DATE)[:4]}</time></p>{body}<h2>Інші статті</h2><ul>{"".join(f'<li><a href="/blog/{s2}/">{e(h2)}</a></li>' for s2, _t, _d, h2, _b in ARTICLES if s2 != slug)}</ul>{CTA}', [("/blog/", "Блог"), (p, h1)], sch)
-        page_links.append((p, h1, desc)); yield p
-    p = "/blog/"
-    page(p, "Блог про продаж авто: поради та інструкції | CARFORSALE.UA", "Корисні статті про те, як продати авто без перекупників, сфотографувати його та розмістити оголошення в соцмережах.", "Блог про продаж авто",
-         "<div class='g2'>" + "".join(f'<a class="card" href="{u}"><h2>{e(t)}</h2><p class="k">{e(d)}</p><span class="btn o">Читати</span></a>' for u, t, d in page_links) + "</div>", [(p, "Блог")]); yield p
-def reviews():
-    p = "/reviews/"; R = cached("r", "reviews", "select=name,stars,text&active=eq.true&order=sort.asc,id.desc")
-    body = "<div class='g2'>" + "".join(f"<div class='card'><h2>{e(r['name'])} {'★' * min(5, max(1, r.get('stars') or 5))}</h2><p>«{e(r['text'])}»</p></div>" for r in R) + "</div>" or "<p>Відгуки зʼявляться незабаром.</p>"
-    page(p, "Відгуки клієнтів CARFORSALE.UA про продаж авто", "Реальні відгуки клієнтів, які продали авто через CARFORSALE.UA. Читайте й залишайте свої відгуки.", "Відгуки клієнтів", body + '<p><a class="btn o" href="https://www.google.com/maps/search/?api=1&query=Carforsale.ua+Рівне">Відгуки в Google Maps</a></p>' + CTA, [(p, "Відгуки")]); yield p
+<main id="top">
+<div class="hero">
+ <img decoding="async" class="im" src="assets/hero-bmw.webp" alt="Чорний BMW у преміальному шоурумі" fetchpriority="high">
+ <canvas id="smoke" aria-hidden="true"></canvas>
+ <div class="w"><div class="tx">
+  <span class="pill" data-k="hero.pill">◆ Онлайн продаж автомобілів в Україні</span>
+  <h1><span class="l1" data-k="hero.h1a">Продаж авто через соцмережі</span><br><span class="red"><span data-k="hero.h1b">в Україні</span><br><span data-k="hero.h1c">без посередників</span></span></h1>
+  <p data-k="hero.text" data-tpl="Розміщуємо ваше оголошення на 4 тематичних майданчиках та до {groups} групах партнерів. Загальна аудиторія — понад {subs} підписників і охоплення до {reach} переглядів по всій Україні.">Розміщуємо ваше оголошення на 4 тематичних майданчиках та до 25 групах партнерів. Загальна аудиторія — понад 2,27 млн підписників і охоплення до 87 млн переглядів по всій Україні.</p>
+  <div class="cta"><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1" data-href="link.hero_sell" data-k="hero.cta1">＋ Розмістити оголошення</a><a href="#cars" class="btn b2" data-k="hero.cta2">Дізнатися більше →</a></div>
+ </div></div>
+</div>
+<div class="kp" data-chain>
+ <div class="it"><span class="ic"><svg class="rg2" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="27"/><circle class="p" data-s="0" cx="29" cy="29" r="27" pathLength="1"/></svg><svg class="gl" viewBox="0 0 24 24"><use href="#i1"/></svg></span><p><b data-k="hero.subs">2,27 млн</b><span data-k="kp.l1">Підписників</span></p></div>
+ <div class="it"><span class="ic"><svg class="rg2" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="27"/><circle class="p" data-s="1" cx="29" cy="29" r="27" pathLength="1"/></svg><svg class="gl" viewBox="0 0 24 24"><use href="#i2"/></svg></span><p><b data-k="hero.reach">87 МЛН+</b><span data-k="kp.l2">Охоплення</span></p></div>
+ <div class="it"><span class="ic"><svg class="rg2" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="27"/><circle class="p" data-s="2" cx="29" cy="29" r="27" pathLength="1"/></svg><svg class="gl" viewBox="0 0 24 24"><use href="#i3"/></svg></span><p><b data-k="hero.price">350₴</b><span data-k="kp.l3">Оплата після публікації</span></p></div>
+ <div class="it"><span class="ic"><svg class="rg2" viewBox="0 0 58 58"><circle class="b" cx="29" cy="29" r="27"/><circle class="p" data-s="3" cx="29" cy="29" r="27" pathLength="1"/></svg><svg class="gl" viewBox="0 0 24 24"><use href="#i4"/></svg></span><p><b data-k="hero.nopay">100%</b><span data-k="kp.l4">Без посередників</span></p></div>
+</div>
 
-def notfound():
-    page("/404-tmp/", "Сторінку не знайдено | CARFORSALE.UA", "Такої сторінки немає. Можливо, авто вже продане. Перегляньте каталог або тарифи.", "Сторінку не знайдено",
-         "<p>Можливо, посилання застаріло, а авто вже продане й оголошення видалено. Ось куди можна перейти:</p><p><a class='btn' href='/cars/'>Каталог авто</a><a class='btn o' href='/tariffs/'>Тарифи</a><a class='btn o' href='/'>Головна</a></p>", [("/404-tmp/", "404")], lead="", tag="Помилка 404")
-    src = os.path.join(OUT, "404-tmp", "index.html"); s = open(src, encoding="utf-8").read()
-    s = re.sub(r'<link rel="canonical"[^>]*>', "", s); s = re.sub(r'<script type="application/ld\+json">.*?</script>', "", s, flags=re.S)
-    s = s.replace("index,follow,max-image-preview:large", "noindex,follow"); open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(s); shutil.rmtree(os.path.join(OUT, "404-tmp"))
-def cars_pages(cars):
-    urls, cards = [], []
-    for c in cars:
-        p = f"/cars/{c['id']}-{slug(c['title'])}/"; img = c.get("image") or ""; img = img if img.startswith("http") else (SITE + "/" + img.lstrip("/") if img else "")
-        pr = re.sub(r"[^\d]", "", str(c.get("price") or "")); cur = "USD" if "$" in str(c.get("price")) else "UAH"
-        ph = re.sub(r"[^\d+]", "", str(c.get("phone") or "")); city = re.sub(r"\s*\(.*", "", str(c.get("city") or "")).replace("м.", "").strip()
-        txt = "".join(f"<p>{e(l)}</p>" for l in str(c.get("description") or "").split("\n") if l.strip())
-        short = re.sub(r"\s+", " ", str(c.get("description") or ""))[:110].strip()
-        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p class="pr">{e(c.get("price"))}</p><p class="k">{e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
-                f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p>')
-        sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}} if pr else None
-        page(p, f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
-        urls.append(p); cards.append(f'<a class="c" href="{p}"><img src="{e(img)}" alt="{e(c["title"])}" loading="lazy" width="300" height="300"><b>{e(c["title"])}</b><span>{e(c.get("price"))} · {e(c.get("city"))}</span></a>')
-    os.makedirs(os.path.join(OUT, "cars"), exist_ok=True)
-    json.dump({str(c["id"]): u for c, u in zip(cars, urls)}, open(os.path.join(OUT, "cars", "pages.json"), "w"), ensure_ascii=False)
-    page("/cars/", "Купити авто від власника в Україні без посередників | CARFORSALE.UA", "Актуальні оголошення про продаж авто від власників по всій Україні. Прямі телефони без комісій і посередників.", "Авто у продажу без посередників",
-         f'<div class="g">{"".join(cards)}</div>' if cards else "<p>Оголошення зʼявляться незабаром.</p>", [("/cars/", "Авто")]); return ["/cars/"] + urls
+<section id="cars" style="padding-bottom:30px"><div class="w head">
+ <div><div class="eb" data-k="cars.eb">Реальні авто клієнтів</div><h2 data-k="cars.h2">Найкращі пропозиції</h2></div>
+ <a class="btn b2 sm" target="_blank" rel="noopener" href="https://www.instagram.com/carforsale.ua_online/" data-href="link.instagram" data-k="cars.btn">Переглянути всі авто →</a>
+</div>
+<div class="rail" id="rail"></div></section>
+<dialog id="lb"><button class="x" id="cx" aria-label="Закрити">✕</button><img decoding="async" id="li" alt=""><div class="lbi"><b id="lt"></b><small id="ls"></small><div id="ld" class="ld"></div><a class="btn b2 sm" id="lu" href="#" hidden>Сторінка авто</a><button type="button" class="btn b2 sm" id="lh" hidden>Де розміщено</button><div id="lpart" class="lpart" hidden></div></div><div class="lbb cta"><button class="btn b2 sm" id="lp" aria-label="Попереднє">←</button><a class="btn b1 sm" id="lc" href="#">Зателефонувати</a><button class="btn b2 sm" id="ln" aria-label="Наступне">→</button></div></dialog>
+<dialog id="pfd"><button class="x" id="pfx" aria-label="Закрити">✕</button><img decoding="async" id="pfi" alt="Скріншот статистики"></dialog>
 
-if __name__ == "__main__":
-    cars = load_cars(); shutil.rmtree(os.path.join(OUT, "cars"), ignore_errors=True)  # видалені авто зникають
-    urls = ["/"] + list(services()) + list(blog()) + list(reviews()) + cars_pages(cars); today = datetime.date.today().isoformat()
-    open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n")
-    notfound()
-    print(f"OK: {len(cars)} авто, {len(urls)} URL у sitemap")
+<section id="how" class="how"><img decoding="async" class="bg" src="assets/steps-bg.webp" alt="" loading="lazy"><div class="w hw">
+ <div><div class="eb" data-k="how.eb">Як це працює?</div><h2><span data-k="how.h2a">Всього 3 простих</span><br><span class="red" data-k="how.h2b">кроки</span></h2><p data-k="how.p">Швидко, зручно та без зайвих посередників.</p><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.how_sell" data-k="how.btn">Розмістити оголошення →</a></div>
+ <div class="sts" data-chain>
+  <i class="ln h" data-s="1"></i><i class="ln h l2" data-s="3"></i>
+  <div class="step"><span class="nd"><svg class="rg2" viewBox="0 0 44 44"><circle class="b" cx="22.0" cy="22.0" r="20"/><circle class="p" data-s="0" cx="22.0" cy="22.0" r="20" pathLength="1"/></svg><b>1</b></span><div class="c"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><h3 data-k="how.s1t">Опублікуйте оголошення</h3><p data-k="how.s1d">Напишіть нам або подайте в додатку, додайте фото авто</p></div></div>
+  <div class="step"><span class="nd"><svg class="rg2" viewBox="0 0 44 44"><circle class="b" cx="22.0" cy="22.0" r="20"/><circle class="p" data-s="2" cx="22.0" cy="22.0" r="20" pathLength="1"/></svg><b>2</b></span><div class="c"><svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg><h3 data-k="how.s2t">Отримайте перегляди</h3><p data-k="how.s2d">Ваше оголошення побачать тисячі потенційних покупців</p></div></div>
+  <div class="step"><span class="nd"><svg class="rg2" viewBox="0 0 44 44"><circle class="b" cx="22.0" cy="22.0" r="20"/><circle class="p" data-s="4" cx="22.0" cy="22.0" r="20" pathLength="1"/></svg><b>3</b></span><div class="c"><svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg><h3 data-k="how.s3t">Продайте авто</h3><p data-k="how.s3d">Без посередників і зайвих комісій</p></div></div>
+ </div></div></section>
+
+<section id="tariffs" class="tf"><div class="w tg">
+ <div><div class="eb" data-k="tariffs.eb">Тарифи</div><h2><span data-k="tariffs.h2a">Оберіть</span><br><span class="red" data-k="tariffs.h2b">найкращий план</span></h2><p data-k="tariffs.p">Гнучкі умови розміщення для вашої вигоди. Реклама триває до продажу авто.</p><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.tariff_head" data-k="tariffs.btn">Замовити розміщення →</a></div>
+ <div><div class="ladder" id="ladder" data-k="tariff.ladder" data-tpl="350 ₴ — 4 майданчики → +150 ₴ — ще {pro} груп партнерів → +150 ₴ — ще {vip_extra} груп і сайт">350 ₴ — 4 майданчики → +150 ₴ — ще 10 груп партнерів → +150 ₴ — ще 15 груп і сайт</div><div class="cards" id="tfCards"></div><p class="note" data-k="tariffs.note">Платите тільки після публікації, коли ми надіслали вам посилання.</p></div>
+</div>
+</section>
+
+<section id="stats" class="stx"><div class="w">
+ <div class="eb" data-k="stats.eb">Статистика</div><h2 data-k="stats.h2">Реальні цифри</h2><p style="color:var(--mut);margin:10px 0 20px;max-width:620px" data-k="stats.p">Цифри взяті з кабінетів наших сторінок. Натисніть «Переглянути оригінал», щоб побачити скріншот.</p>
+ <div class="st-tabs" id="stTabs"></div><div class="st-track" id="stTrack"></div>
+ <p class="cap" data-k="stats.cap" data-tpl="Лише на наших двох сторінках, Instagram і Facebook, за місяць понад {views} переглядів ({viewers} унікальних глядачів), не враховуючи {groups} тематичних пабліків партнерів. Дані Meta Insights станом на {date}.">Лише на наших двох сторінках, Instagram і Facebook, за місяць понад 12,7 млн переглядів (9,6 млн унікальних глядачів), не враховуючи 25 тематичних пабліків партнерів. Дані Meta Insights станом на 05.12.2026.</p>
+</div></section>
+
+<section id="app" class="app"><div class="w ag">
+ <div><div class="eb" data-k="app.eb">Мобільний додаток</div><div class="logo-t">CAR<span class="red">FOR</span>SALE.UA</div><p data-k="app.p">Завантажуйте додаток та продавайте авто ще зручніше!</p>
+  <div class="cta"><a class="btn b2 sm" target="_blank" rel="noopener" href="https://apps.apple.com/ua/search?term=carforsale.ua" data-href="link.appstore">App Store</a><a class="btn b2 sm" target="_blank" rel="noopener" href="https://play.google.com/store/search?q=carforsale.ua&c=apps" data-href="link.googleplay">Google Play</a></div></div>
+ <div class="cf-wrap"><div class="cf" id="cf" role="group" aria-label="Екрани додатка"></div><p class="cfc" id="cfc"></p></div>
+ <ul class="ck" data-chain><li><span class="nd"><svg class="rg2" viewBox="0 0 28 28"><circle class="b" cx="14.0" cy="14.0" r="12.5"/><circle class="p" data-s="0" cx="14.0" cy="14.0" r="12.5" pathLength="1"/></svg><b>✓</b></span><i class="ln v" data-s="1"></i><span data-k="app.c1">Зручний інтерфейс</span></li><li><span class="nd"><svg class="rg2" viewBox="0 0 28 28"><circle class="b" cx="14.0" cy="14.0" r="12.5"/><circle class="p" data-s="2" cx="14.0" cy="14.0" r="12.5" pathLength="1"/></svg><b>✓</b></span><i class="ln v" data-s="3"></i><span data-k="app.c2">Швидкі повідомлення</span></li><li><span class="nd"><svg class="rg2" viewBox="0 0 28 28"><circle class="b" cx="14.0" cy="14.0" r="12.5"/><circle class="p" data-s="4" cx="14.0" cy="14.0" r="12.5" pathLength="1"/></svg><b>✓</b></span><i class="ln v" data-s="5"></i><span data-k="app.c3">Улюблені авто</span></li><li><span class="nd"><svg class="rg2" viewBox="0 0 28 28"><circle class="b" cx="14.0" cy="14.0" r="12.5"/><circle class="p" data-s="6" cx="14.0" cy="14.0" r="12.5" pathLength="1"/></svg><b>✓</b></span><span data-k="app.c4">Безкоштовне розміщення в додатку</span></li></ul>
+</div></section>
+
+<section id="reviews" style="border-top:1px solid var(--ln)"><div class="w rg">
+ <div><div class="eb" data-k="reviews.eb">Відгуки наших клієнтів</div><h2><span data-k="reviews.h2a">Думка тих,</span><br><span data-k="reviews.h2b">хто вже продав</span></h2><p class="gr"><span class="stars">★★★★★</span> <span data-k="reviews.summary">5,0 на Google · 5 відгуків</span></p><div class="cta"><a class="btn b2 sm" target="_blank" rel="noopener" href="https://maps.google.com/?q=CARFORSALE.UA" data-href="link.reviews" data-k="reviews.btn1">Переглянути всі відгуки →</a><a class="btn b2 sm" target="_blank" rel="noopener" data-href="link.reviews_ig" href="https://www.instagram.com/s/aGlnaGxpZ2h0OjE3ODg0MjQ3NzI0NDcxMDAx?story_media_id=3862729749017986474&amp;vrfl=MTlkaTE5b2IzYnB3cA==" data-k="reviews.btn2">Реальні переписки в Instagram ↗</a></div></div>
+ <div class="rv">
+  <div class="card"><div class="who"><i>Ю</i>Юлька Андрушко</div><span class="stars">★★★★★</span><p>«Зробили чудовий рекламний банер і дуже швидко розмістили моє авто. Спочатку опублікували оголошення, і лише після перевірки я здійснила оплату.»</p></div>
+  <div class="card"><div class="who"><i>О</i>Олег Будзан</div><span class="stars">★★★★★</span><p>«Авто продали швидко, а на кожному етапі надавали всю необхідну інформацію. Однозначно рекомендую!»</p></div>
+  <div class="card"><div class="who"><i>Д</i>Діма Русин</div><span class="stars">★★★★★</span><p>«Все чудово, менеджери ввічливі, зробили гарне оформлення мого авто, рекомендую»</p></div>
+ </div></div></section>
+
+<section id="partners" class="pt" hidden><div class="w">
+ <div class="head"><div><div class="eb" data-k="partners.eb">Партнери</div><h2 data-k="partners.h2">Наші партнери</h2><p class="pt-lead" data-k="partners.lead">Ваше оголошення публікується на сторінках наших партнерів. Переходьте на них і перевіряйте самі.</p></div></div>
+ <div class="pt-grid" id="ptGrid"></div>
+ <div class="pt-more"><button type="button" class="btn b2" id="ptMore" hidden>Показати всіх партнерів</button></div>
+</div></section>
+
+<section id="about" style="border-top:1px solid var(--ln)"><div class="w ab">
+ <div><div class="eb" data-k="about.eb">Про нас</div><blockquote data-k="about.quote">Проєкт український і розвивається своїми силами. Ми будуємо чесну альтернативу великим авторинкам, без прихованих платежів і нав’язливої реклами.</blockquote>
+  <b data-k="about.name">Роман Драпак</b> <span class="red" data-k="about.role">· засновник CARFORSALE.UA</span>
+  <p data-k="about.p">CARFORSALE.UA — український стартап в онлайн-автобазарах. Команда незалежних ентузіастів робить акцент на зручному мобільному застосунку й чесному безкоштовному розміщенні.</p>
+  <a class="btn b2 sm" target="_blank" rel="noopener" href="https://t.me/MrKapard" data-href="link.founder" data-k="about.btn">Написати засновнику</a></div>
+ <img decoding="async" src="assets/founder.webp" alt="Роман Драпак, засновник CARFORSALE.UA" loading="lazy"></div></section>
+
+<section id="seo-text" style="border-top:1px solid var(--ln); padding: 60px 0; background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(225,29,42,0.08), transparent 70%);">
+ <div class="w" style="max-width: 860px;">
+  <h2 data-k="seo.h2" data-rich style="font-size: clamp(22px, 3vw, 32px); margin-bottom: 20px; text-align: center;">Як вигідно продати авто в Україні: сучасний підхід до автобазарів</h2>
+  <p data-k="seo.p1" data-rich data-tpl="Шукаєте ефективний спосіб **швидко продати авто**, уникнувши довгих поїздок на авторинки чи ризикованих перекупників? Платформа **CARFORSALE.UA** пропонує принципово новий формат реалізації транспортних засобів. Ми об&#x27;єднали можливості соціальних мереж та сучасних технологій, щоб ваш автомобіль знайшов нового власника у найкоротші терміни." style="color: var(--mut); margin-bottom: 16px; font-size: 15px; line-height: 1.6;">Шукаєте ефективний спосіб <b>швидко продати авто</b>, уникнувши довгих поїздок на авторинки чи ризикованих перекупників? Платформа <b>CARFORSALE.UA</b> пропонує принципово новий формат реалізації транспортних засобів. Ми об'єднали можливості соціальних мереж та сучасних технологій, щоб ваш автомобіль знайшов нового власника у найкоротші терміни.</p>
+  <p data-k="seo.p2" data-rich data-tpl="Наш сервіс забезпечує професійний **продаж авто в соцмережах** (Instagram, Facebook, TikTok) та поширення оголошень у {groups} тематичних групах партнерів. Сукупна аудиторія партнерської мережі перевищує {subs} підписників, а охоплення сягає до {reach} переглядів. Незалежно від того, чи продаєте ви легкові машини, кросовери чи преміум-сегмент, реклама працює ефективно та триває до реального продажу." style="color: var(--mut); margin-bottom: 16px; font-size: 15px; line-height: 1.6;">Наш сервіс забезпечує професійний <b>продаж авто в соцмережах</b> (Instagram, Facebook, TikTok) та поширення оголошень у 25 тематичних групах партнерів. Сукупна аудиторія партнерської мережі перевищує 2,27 млн підписників, а охоплення сягає до 87 млн переглядів. Незалежно від того, чи продаєте ви легкові машини, кросовери чи преміум-сегмент, реклама працює ефективно та триває до реального продажу.</p>
+  <h3 data-k="seo.h3" data-rich style="font-size: 18px; margin: 24px 0 12px; color: #fff;">Чому автовласники обирають CARFORSALE.UA:</h3>
+  <ul style="color: var(--mut); margin: 0 0 16px 20px; padding: 0; font-size: 15px; line-height: 1.6;">
+   <li data-k="seo.li1" data-rich data-tpl="**Безпека та чесність:** ніяких прихованих комісій чи переплат. Ви платите мінімальну вартість (від 350 грн) лише після того, як оголошення опубліковано і ви отримали посилання."><b>Безпека та чесність:</b> ніяких прихованих комісій чи переплат. Ви платите мінімальну вартість (від 350 грн) лише після того, як оголошення опубліковано і ви отримали посилання.</li>
+   <li data-k="seo.li2" data-rich data-tpl="**Прямий зв&#x27;язок з покупцями:** ніяких посередників — потенційні покупці телефонують напряму власнику."><b>Прямий зв'язок з покупцями:</b> ніяких посередників — потенційні покупці телефонують напряму власнику.</li>
+   <li data-k="seo.li3" data-rich data-tpl="**Мобільний додаток:** зручна подача оголошень, швидкий перегляд та керування продажем прямо зі смартфона в кілька кліків."><b>Мобільний додаток:</b> зручна подача оголошень, швидкий перегляд та керування продажем прямо зі смартфона в кілька кліків.</li>
+  </ul>
+  <p data-k="seo.p4" data-rich data-tpl="Обирайте перевірений автобазар нового покоління, замовляйте пакет розміщення (Стандарт, PRO або VIP) та переконайтеся, що **продати автомобіль в Україні** можна швидко, вигідно та без зайвого клопоту!" style="color: var(--mut); margin: 0; font-size: 15px; line-height: 1.6;">Обирайте перевірений автобазар нового покоління, замовляйте пакет розміщення (Стандарт, PRO або VIP) та переконайтеся, що <b>продати автомобіль в Україні</b> можна швидко, вигідно та без зайвого клопоту!</p>
+ </div>
+</section>
+
+<section id="team" class="tm"><div class="w">
+ <div class="tm-head"><div><div class="eb" data-k="team.eb">Команда</div><h2 data-k="team.h2">Наша команда</h2><p data-k="team.p">Перш ніж надсилати дані чи гроші, перевірте співрозмовника. Працівник CARFORSALE.UA пише лише з контактів, указаних тут.</p></div>
+ <div class="tm-nav"><button type="button" data-d="-1" aria-label="Назад">‹</button><button type="button" data-d="1" aria-label="Далі">›</button></div></div>
+ <div class="tm-track" id="tmTrack" tabindex="0" aria-label="Працівники CARFORSALE.UA"></div>
+ <div class="tm-bar"><i></i></div>
+ <div class="tm-warn"><b data-k="team.warn_b">Пише хтось не зі списку?</b> <span data-k="team.warn_t">Це не наш працівник. Ми не просимо оплату наперед: ви платите лише після того, як оголошення опубліковано і ви отримали посилання. Сумніваєтесь — напишіть менеджеру</span> <a data-href="link.manager" href="https://t.me/Mr_carforsale" target="_blank" rel="noopener">@Mr_carforsale</a>.</div>
+</div></section>
+
+<section id="faq" style="border-top:1px solid var(--ln)"><div class="w" style="max-width:820px"><h2 style="margin-bottom:20px" data-k="faq.h2">Питання</h2>
+ <details><summary>Коли потрібно платити?</summary><p>Після того, як ми опублікували оголошення й надіслали вам посилання. Ви перевіряєте, і лише тоді оплачуєте.</p></details>
+ <details><summary>На який термін публікується оголошення?</summary><p>Без обмеження в днях. Оголошення залишається в рекламі до продажу автомобіля.</p></details>
+ <details><summary>Чим відрізняються тарифи?</summary><p>Стандарт — наші 4 майданчики. PRO додає ще 10 груп партнерів. VIP — ще 15 груп партнерів (разом 25) і розміщення на сайті.</p></details>
+ <details><summary>Хто дзвонить покупцям?</summary><p>Ніхто. Покупці дзвонять напряму власнику, номер вказано на банері. Посередників немає.</p></details>
+ <details><summary>Що надіслати для розміщення?</summary><p>Фото авто, марку, модель, рік, пробіг, комплектацію, ціну, місто та номер телефону.</p></details>
+ <details><summary>Авто продано. Що робити?</summary><p>Напишіть нам, і ми знімемо банер із сайту та зупинимо рекламу.</p></details>
+</div></section>
+
+<section id="contact" style="padding-top:10px"><div class="w"><div class="ct orb"><h2 data-k="contact.h2">Готові продати авто?</h2><p data-k="contact.p">Напишіть нам зручним способом, і вже сьогодні ваше авто побачать тисячі покупців.</p>
+ <div class="cta"><a class="btn b1" target="_blank" rel="noopener" href="https://t.me/Mr_carforsale" data-href="link.telegram">Telegram</a><a class="btn b2" target="_blank" rel="noopener" href="https://www.instagram.com/carforsale.ua_online/" data-href="link.instagram">Instagram</a><a class="btn b2" target="_blank" rel="noopener" href="https://www.facebook.com/people/Carforsaleua/61557268495368/" data-href="link.facebook">Facebook</a><a class="btn b2" target="_blank" rel="noopener" href="https://www.tiktok.com/@car.forsale" data-href="link.tiktok">TikTok</a><a class="btn b2" href="tel:+380731063852" data-href="link.phone" data-k="contact.phone_label">+380 73 106 38 52</a></div></div></div></section>
+</main>
+
+<section id="brands" class="bm" hidden><p class="bm-t" data-k="brands.title">Авто популярних марок на нашому майданчику</p><div class="bm-m"><div class="bm-tr" id="bmTr"></div></div></section>
+
+<section class="il"><div class="w"><h2>Де ми публікуємо оголошення про продаж авто</h2><p>Обирайте майданчик і дізнавайтесь деталі: охоплення, формат публікації та вартість.</p><nav class="il-n il-big" aria-label="Розділи сайту"><a href="/cars/">Каталог авто</a><a href="/prodazh-avto-instagram/">Продаж авто в Instagram</a><a href="/prodazh-avto-facebook/">Продаж авто у Facebook</a><a href="/prodazh-avto-telegram/">Продаж авто в Telegram</a><a href="/prodazh-avto-tiktok/">Продаж авто в TikTok</a><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки клієнтів</a><a href="/faq/">Питання та відповіді</a><a href="/about/">Про нас</a><a href="/privacy/">Політика конфіденційності</a></nav></div></section><footer><div class="w"><div class="ft"><img decoding="async" src="assets/logo.png" alt="CARFORSALE.UA" width="46" height="46"><div class="links"><a href="#how" data-k="nav.how">Як це працює</a><a href="#tariffs" data-k="nav.tariffs">Тарифи</a><a href="#app" data-k="nav.app">Додаток</a><a href="#reviews" data-k="nav.reviews">Відгуки</a><a href="#about" data-k="nav.about">Про нас</a><a href="#team" data-k="nav.team">Команда</a><a href="#faq" data-k="nav.faq">Питання</a></div>
+ <div class="cta"><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b2 sm" data-href="link.manager" data-k="btn.manager_foot">Зв’язатися з менеджером</a><a href="https://t.me/Mr_carforsale" target="_blank" rel="noopener" class="btn b1 sm" data-href="link.footer_sell" data-k="btn.sell">Продати авто</a></div></div>
+ <nav class="il-n" aria-label="Розділи сайту"><a href="/cars/">Каталог авто</a><a href="/prodazh-avto-instagram/">Продаж авто в Instagram</a><a href="/prodazh-avto-facebook/">Продаж авто у Facebook</a><a href="/prodazh-avto-telegram/">Продаж авто в Telegram</a><a href="/prodazh-avto-tiktok/">Продаж авто в TikTok</a><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки клієнтів</a><a href="/faq/">Питання та відповіді</a><a href="/about/">Про нас</a><a href="/privacy/">Політика конфіденційності</a></nav><div class="fb"><span>© <span id="yr"></span> CARFORSALE.UA. Всі права захищені. · <a href="mailto:carforsaleua@gmail.com" data-href="link.email" data-k="link.email">carforsaleua@gmail.com</a></span><span data-k="footer.region">Працюємо по всій Україні 🇺🇦</span>
+ <div class="so"><a href="https://www.tiktok.com/@car.forsale" target="_blank" rel="noopener" aria-label="TikTok" data-href="link.tiktok">TT</a><a href="https://www.instagram.com/carforsale.ua_online/" target="_blank" rel="noopener" aria-label="Instagram" data-href="link.instagram">IG</a><a href="https://www.facebook.com/people/Carforsaleua/61557268495368/" target="_blank" rel="noopener" aria-label="Facebook" data-href="link.facebook">f</a></div></div></div></footer>
+
+<script src="config.js"></script>
+<script>
+/* ===== СПИСОК АВТО: i = назва файлу в assets (без .webp). on:false ховає авто ===== */
+let CARS=[
+{n:'BMW X6 2016',p:'$29 200',c:'Дніпро',t:'+380675640099',o:'Захар',i:'preview',on:true},
+{n:'Lexus NX 450h+ 2022',p:'$54 500',c:'Чорноморськ',t:'+380639333399',o:'Олександр',i:'preview-8',on:true},
+{n:'Audi Q7 S-Line 2018',p:'$27 950',c:'Київ',t:'+380504185577',o:'Вадим',i:'preview-5',on:true},
+{n:'BMW X5 40d 2015',p:'$30 000',c:'Київ',t:'+380633819458',o:'Влад',i:'preview-7',on:true},
+{n:'Volkswagen Tiguan 2019',p:'$22 000',c:'Київ',t:'+380968554525',o:'Зоряна',i:'preview-4',on:true},
+{n:'Nissan Qashqai 2018',p:'$15 850',c:'Рівне',t:'+380963003388',o:'Олег',i:'preview-6',on:true},
+{n:'BMW 5 Series F10 2012',p:'$14 700',c:'Київ',t:'+380930293688',o:'Андрій',i:'preview-3',on:true},
+{n:'Volkswagen Passat 2012',p:'$8 500',c:'Київ',t:'+380968809342',o:'Дмитро',i:'preview-2',on:true},
+{n:'Toyota Camry 2017',p:'$17 500',c:'Новояворівськ',t:'+380672125619',o:'Дмитро',i:'preview-9',on:false}
+].filter(c=>c.on);CARS.forEach(c=>c.img='assets/'+c.i+'.webp');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id),rail=$('rail'),lb=$('lb');let cur=0;
+const draw=()=>{rail.innerHTML=CARS.map((c,k)=>`<button class="car" data-k="${k}" aria-label="${esc(c.n)}, ${esc(c.p)}, ${esc(c.c)}"><img decoding="async" src="${esc(c.img)}" alt="${esc(c.n)}" ${k>2?'loading="lazy"':''}></button>`).join('')};draw();
+let PL={},PG={};fetch('/cars/pages.json').then(r=>r.ok?r.json():{}).then(j=>{PG=j}).catch(()=>{});
+function fmtD(t){if(!t)return'';t=String(t).replace(/\s*(?:✅|✔️|☑️)/g,m=>'\n'+m.trim()).replace(/\s*(?:✨|📝)/g,m=>'\n\n'+m.trim()).replace(/^\n+/,'');return t.split('\n').map(l=>{l=l.trim();const h=l.match(/^((?:✨|📝)[^:]*:)\s*(.+)$/);if(h)return`<div class="h">${esc(h[1])}</div><div>${esc(h[2])}</div>`;return l?`<div${/^(✨|📝)/.test(l)?' class="h"':''}>${esc(l)}</div>`:'<div class="sp"></div>'}).join('')}
+function show(k){cur=(k+CARS.length)%CARS.length;const c=CARS[cur];$('li').src=c.img;$('li').alt=c.n;$('lt').textContent=`${c.n} · ${c.p}`;$('ls').textContent=`Продаж у м. ${c.c}`;$('ld').innerHTML=fmtD(c.d);
+ const pl=(c.id&&PL[c.id])||[];$('lh').hidden=!pl.length;$('lh').classList.remove('on');$('lh').textContent=`Де розміщено (${pl.length})`;$('lpart').hidden=true;
+ $('lpart').innerHTML=pl.map(p=>{const mainLink=okU(p.link)?` href="${esc(p.link)}" target="_blank" rel="noopener"`:'';const postBtn=okU(p.post_url)?`<a class="lp-post" href="${esc(p.post_url)}" target="_blank" rel="noopener">До посту ↗</a>`:'';return `<div class="lp-wrap"><a class="lp"${mainLink}>${p.logo?`<img decoding="async" src="${esc(p.logo)}" alt="" loading="lazy">`:'<i></i>'}<span><b>${esc(p.name)}</b>${p.followers?`<small>${esc(p.followers)}</small>`:''}</span></a>${postBtn}</div>`}).join('');$('lu').hidden=!PG[c.id];if(PG[c.id])$('lu').href=PG[c.id];$('lc').href='tel:'+c.t;$('lc').textContent='Зателефонувати '+c.o}
+rail.onclick=e=>{const b=e.target.closest('.car');if(b){show(+b.dataset.k);lb.showModal()}};
+$('cx').onclick=()=>lb.close();$('lp').onclick=()=>show(cur-1);$('ln').onclick=()=>show(cur+1);lb.onclick=e=>{if(e.target===lb)lb.close()};
+let sx=0;lb.addEventListener('touchstart',e=>sx=e.touches[0].clientX);lb.addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)show(cur+(d<0?1:-1))});
+document.addEventListener('keydown',e=>{if(!lb.open)return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+const hd=$('hd'),lk=$('lk');addEventListener('scroll',()=>hd.classList.toggle('s',scrollY>30),{passive:true});
+$('bg').onclick=()=>lk.classList.toggle('o');lk.onclick=e=>{if(e.target.tagName==='A')lk.classList.remove('o')};
+$('yr').textContent=new Date().getFullYear();
+/* дим, що постійно піднімається вгору */
+(()=>{const c=$('smoke'),x=c.getContext('2d');let W,H,P=[],on=true,raf;const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mk=r=>{const s=130+Math.random()*190;return{x:Math.random()*W,y:r?Math.random()*H:H+s*.6,s,v:.3+Math.random()*.5,a:.06+Math.random()*.1,d:(Math.random()-.5)*.35,k:Math.random()<.55?'225,29,42':'170,170,180'}};
+const rs=()=>{W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;P=Array.from({length:W<700?12:28},()=>mk(true))};
+const draw=()=>{x.clearRect(0,0,W,H);for(const p of P){if(!rm){p.y-=p.v;p.x+=p.d}if(p.y<-p.s)Object.assign(p,mk(false));const a=p.a*Math.min(1,Math.max(0,p.y/H+.25));const g=x.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);g.addColorStop(0,`rgba(${p.k},${a})`);g.addColorStop(1,`rgba(${p.k},0)`);x.fillStyle=g;x.fillRect(p.x-p.s,p.y-p.s,p.s*2,p.s*2)}};
+const loop=()=>{draw();if(on&&!rm)raf=requestAnimationFrame(loop)};
+addEventListener('resize',rs);rs();loop();
+new IntersectionObserver(([e])=>{on=e.isIntersecting;if(on&&!rm){cancelAnimationFrame(raf);loop()}}).observe(c);})();
+
+/* послідовні анімації: кільця й лінії заповнюються при скролі вниз і повертаються назад при скролі вгору */
+(()=>{const rm=matchMedia('(prefers-reduced-motion:reduce)').matches,cl=v=>Math.min(1,Math.max(0,v));
+const cs=[...document.querySelectorAll('[data-chain]')].map(c=>{const els=[...c.querySelectorAll('[data-s]')].sort((a,b)=>a.dataset.s-b.dataset.s);return{c,els,n:els.length}});
+let tk=false;const upd=()=>{tk=false;const vh=innerHeight;for(const{c,els,n}of cs){const p=rm?1:cl((vh*.9-c.getBoundingClientRect().top)/(vh*.4));
+els.forEach((e,i)=>{const l=cl(p*n-i);if(e.classList.contains('ln'))e.style.setProperty('--t',l);else{e.style.strokeDashoffset=1-l;const o=e.closest('.it,.step,li');if(o)o.classList.toggle('on',l>.97)}})}};
+const rq=()=>{if(!tk){tk=true;requestAnimationFrame(upd)}};addEventListener('scroll',rq,{passive:true});addEventListener('resize',rq);upd()})();
+
+/* ===== КОМАНДА (запасні дані, якщо база недоступна) ===== */
+const TEAM=[
+{name:'Русин Дмитро Петрович',role:'Менеджер з реклами',desc:'Розміщення реклами авто та бізнесу на наших платформах: консультація, оформлення, оплата.',photo:'assets/team/dmytro.webp',telegram:'@CARRSR',viber:'+380992057129'},
+{name:'Будзан Олег Михайлович',role:'Менеджер з реклами авто',desc:'Розміщення авто на наших платформах: консультація, оформлення, оплата.',photo:'assets/team/oleh.webp',telegram:'+380964776005',phone:'+380964776005',whatsapp:'https://wa.me/message/D5ZGXUZ4UYNTN1'}
+];
+const tmEl=$('tmTrack'),tmSec=$('team'),tmBar=document.querySelector('.tm-bar i'),isU=v=>/^https?:\/\//i.test(v),dg=v=>v.replace(/[^\d+]/g,'');
+function tmUpd(){const sw=tmEl.scrollWidth,cw=tmEl.clientWidth;tmSec.classList.toggle('can',sw>cw+4);tmBar.style.width=(cw/sw*100)+'%';tmBar.style.left=(tmEl.scrollLeft/sw*100)+'%'}
+const tmIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('vis',e.isIntersecting)));
+function renderTeam(list){tmSec.hidden=!list.length;
+ tmEl.innerHTML=list.map(m=>{const c=[];
+  if(m.telegram)c.push(['Telegram',isU(m.telegram)?m.telegram:'https://t.me/'+(m.telegram[0]==='+'?dg(m.telegram):m.telegram.replace(/^@/,'')),isU(m.telegram)?'Написати':m.telegram[0]==='+'?m.telegram:'@'+m.telegram.replace(/^@/,'')]);
+  if(m.viber)c.push(['Viber','viber://chat?number=%2B'+dg(m.viber).replace(/\D/g,''),m.viber]);
+  if(m.whatsapp)c.push(['WhatsApp',isU(m.whatsapp)?m.whatsapp:'https://wa.me/'+dg(m.whatsapp).replace(/\D/g,''),isU(m.whatsapp)?'Написати':m.whatsapp]);
+  if(m.phone)c.push(['Телефон','tel:'+dg(m.phone),m.phone]);
+  const b=[c[0],c.find((x,i)=>i&&x[0]!=='Телефон')||c[1]].filter(Boolean);
+  const tg=u=>u.startsWith('http')?' target="_blank" rel="noopener"':'';
+  return `<article class="tm-card"><div class="tm-ph"><img decoding="async" src="${esc(m.photo)}" alt="${esc(m.name)}, ${esc(m.role)} CARFORSALE.UA" loading="lazy"><span class="tm-badge" role="img" aria-label="Логотип CARFORSALE.UA"></span><div class="tm-cap"><h3>${esc(m.name)}</h3><p>${esc(m.role)}</p></div></div><div class="tm-in"><span class="tm-ver">Перевірений працівник</span><p class="tm-do">${esc(m.desc)}</p><ul class="tm-ct">${c.map(x=>`<li><span>${x[0]}</span><a href="${esc(x[1])}"${tg(x[1])}>${esc(x[2])}</a></li>`).join('')}</ul><div class="tm-bt">${b.map((x,i)=>`<a class="btn ${i?'b2':'b1'} sm" href="${esc(x[1])}"${tg(x[1])}>${x[0]==='Телефон'?'Подзвонити':x[0]}</a>`).join('')}</div></div></article>`}).join('');
+ tmUpd();tmIO.disconnect();tmEl.querySelectorAll('.tm-card').forEach(c=>tmIO.observe(c))}
+document.querySelectorAll('.tm-nav button').forEach(b=>b.onclick=()=>tmEl.scrollBy({left:+b.dataset.d*(tmEl.querySelector('.tm-card').offsetWidth+18)}));
+tmEl.addEventListener('scroll',tmUpd,{passive:true});addEventListener('resize',tmUpd);renderTeam(TEAM);
+
+/* ===== НАЛАШТУВАННЯ, ТАРИФИ, СТАТИСТИКА, КАРУСЕЛЬ ДОДАТКА ===== */
+const SET={},TGU='https://t.me/Mr_carforsale',RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function ladder(){const e=$('ladder');if(!e)return;const p=e.textContent.split('→').map(x=>x.trim()).filter(Boolean);e.innerHTML=p.map((x,i)=>(i?'<i>→</i>':'')+`<span>${esc(x)}</span>`).join('')}
+const DEFV={groups:'25',pro:'10',subs:'2,27 млн',reach:'87 млн',views:'12,7 млн',viewers:'9,6 млн',date:'05.12.2026'};
+const SKEY={groups:'groups.total',pro:'groups.pro',subs:'num.subs',reach:'num.reach',views:'stats.total_views',viewers:'stats.total_viewers',date:'stats.date'};
+const tv=n=>{const v=SET[SKEY[n]];return v&&String(v).trim()?String(v).trim():DEFV[n]};
+function fill(s){return String(s??'').replace(/\{(groups|pro|vip_extra|subs|reach|views|viewers|date)\}/g,(m,n)=>{if(n==='vip_extra'){const a=parseInt(tv('groups')),b=parseInt(tv('pro'));return isNaN(a)||isNaN(b)?'':String(Math.max(0,a-b))}return tv(n)})}
+const rich=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+let FAQ=[];
+function applySet(){
+ for(const[k,v]of Object.entries(SET)){if(v==='')continue;document.querySelectorAll('[data-href="'+k+'"]').forEach(e=>{e.href=k==='link.phone'?'tel:'+v.replace(/[^+\d]/g,''):k==='link.email'?'mailto:'+v:v})}
+ document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k,v=SET[k],raw=(v!=null&&v!=='')?v:e.dataset.tpl;if(raw==null)return;const t=fill(raw);if(e.hasAttribute('data-rich'))e.innerHTML=rich(t);else e.textContent=t});
+ ladder();applySeo();if(FAQ.length)renderFaq(FAQ)}
+function applySeo(){const T=SET['seo.title'],D=SET['seo.description'],m=(sel,v)=>{if(!v)return;const e=document.querySelector(sel);if(e)e.setAttribute('content',fill(v))};
+ if(T)document.title=fill(T);m('meta[name="description"]',D);m('meta[property="og:title"]',SET['seo.og_title']||T);m('meta[property="og:description"]',SET['seo.og_description']||D);m('meta[property="og:image"]',SET['seo.og_image']);ldUpdate()}
+function ldUpdate(){const sc=document.getElementById('ld-main');if(!sc)return;let j;try{j=JSON.parse(sc.dataset.base||(sc.dataset.base=sc.textContent))}catch(e){return}
+ const g=(j['@graph']||[]).find(x=>x['@type']==='AutomotiveBusiness');if(!g)return;
+ if(SET['link.phone'])g.telephone=SET['link.phone'].replace(/[^+\d]/g,'');if(SET['link.email'])g.email=SET['link.email'];
+ if(SET['seo.price_range'])g.priceRange=SET['seo.price_range'];
+ const so=[SET['link.instagram'],SET['link.facebook'],SET['link.tiktok']].filter(Boolean);if(so.length)g.sameAs=so;
+ if(SET['seo.city'])g.address.addressLocality=SET['seo.city'];
+ sc.textContent=JSON.stringify(j)}
+function renderFaq(L){const sec=$('faq');if(!sec||!L.length)return;const box=sec.querySelector('.w');box.querySelectorAll('details').forEach(d=>d.remove());
+ box.insertAdjacentHTML('beforeend',L.map(f=>`<details><summary>${esc(fill(f.question))}</summary><p>${esc(fill(f.answer))}</p></details>`).join(''))}
+const oIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('vis',e.isIntersecting)));
+const orbs=()=>document.querySelectorAll('.orb').forEach(e=>oIO.observe(e));
+
+const TARIFFS=[
+{name:'Стандарт',price:'350₴',subtitle:'Базове розміщення',badge:'',places:'Instagram, Telegram, TikTok, Facebook',features:'Фірмовий банер вашого авто\nПублікація на 4 наших майданчиках\nРеклама до продажу авто\nОплата після публікації'},
+{name:'PRO',price:'500₴',subtitle:'Максимальні можливості',badge:'Популярний',places:'Instagram, Telegram, TikTok, Facebook, +{pro} груп партнерів',features:'Усе зі Стандарту\n+Ще {pro} тематичних груп партнерів\n+Ширше охоплення аудиторії\nОплата після публікації'},
+{name:'VIP',price:'650₴',subtitle:'Преміум розміщення',badge:'',places:'Instagram, Telegram, TikTok, Facebook, +{groups} груп партнерів, +Сайт CARFORSALE.UA',features:'Усе зі Стандарту\n+{groups} тематичних груп партнерів\n+Розміщення на сайті CARFORSALE.UA\n+Максимальне охоплення'}];
+const TK=['link.tariff_std','link.tariff_pro','link.tariff_vip'];
+let TFL=null;function renderTariffs(L){TFL=L;$('tfCards').innerHTML=L.map((t,i)=>{const pop=!!t.badge,k=TK[i]||'link.tariff_head';
+ const chips=fill(t.places||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>x[0]==='+'?`<span class="n">+ ${esc(x.slice(1).trim())}</span>`:`<span>${esc(x)}</span>`).join('');
+ const lis=fill(t.features||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x[0]==='+'?`<li class="n">${esc(x.slice(1).trim())}</li>`:`<li>${esc(x)}</li>`).join('');
+ return `<div class="card${pop?' pop orb':''}">${pop?`<span class="tag">${esc(t.badge)}</span>`:''}<h3>${esc(t.name)}</h3><small>${esc(fill(t.subtitle||''))}</small><div class="pr">${esc(fill(t.price))}</div><div class="chips">${chips}</div><ul>${lis}</ul><a class="btn ${pop?'b1':'b2'} sm" target="_blank" rel="noopener" data-href="${k}" data-k="tariffs.choose" href="${esc(SET[k]||TGU)}">Обрати тариф</a></div>`}).join('');applySet();orbs()}
+
+const STATS=[
+{title:'Instagram',subtitle:'за 30 днів · станом на {date}',proof:'assets/stats/instagram.webp',items:[{label:'Перегляди',value:'3 402 246',delta:'+209,6%'},{label:'Унікальні глядачі',value:'1 875 588',delta:'+151,0%'},{label:'Підписники',value:'25 362',delta:'+27,9%'},{label:'Приріст підписників',value:'+5 408',delta:''}]},
+{title:'Facebook',subtitle:'за 28 днів · станом на {date}',proof:'assets/stats/facebook.webp',items:[{label:'Перегляди',value:'4,3 млн',delta:'−18%'},{label:'Унікальні глядачі',value:'1,7 млн',delta:''},{label:'Взаємодії',value:'156 969',delta:'−31%'},{label:'Підписники',value:'21 тис.',delta:''}]}];
+function countUp(el){const t=el.dataset.v||'',m=t.match(/\d[\d\s\u00a0]*(?:,\d+)?/);if(!m||RM)return;const raw=m[0].replace(/[\s\u00a0]+$/,''),dec=(raw.split(',')[1]||'').length,num=parseFloat(raw.replace(/[\s\u00a0]/g,'').replace(',','.')),grp=/[\s\u00a0]/.test(raw),pre=t.slice(0,m.index),post=t.slice(m.index+raw.length);let s0=null;
+ const f=n=>{let[a,b]=n.toFixed(dec).split('.');if(grp)a=a.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');return b?a+','+b:a};
+ const st=ts=>{if(s0===null)s0=ts;const p=Math.min(1,(ts-s0)/1100);el.textContent=pre+f(num*(1-Math.pow(1-p,3)))+post;if(p<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+const stIO=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const i=[...e.target.parentNode.children].indexOf(e.target);document.querySelectorAll('#stTabs button').forEach((b,j)=>b.classList.toggle('on',i===j));e.target.querySelectorAll('b[data-v]').forEach(countUp)}),{threshold:.6});
+function fitMt(){document.querySelectorAll('.mt b').forEach(b=>{b.style.fontSize='';let z=parseFloat(getComputedStyle(b).fontSize);if(!z||!b.clientWidth)return;while(b.scrollWidth>b.clientWidth+1&&z>13){z-=1;b.style.fontSize=z+'px'}})}
+addEventListener('resize',fitMt);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMt);
+function renderStats(L){const sec=$('stats');sec.hidden=!L.length;if(!L.length)return;stIO.disconnect();
+ const cl=d=>/^\+/.test(d)?'up':/^[−-]/.test(d)?'dn':'';
+ $('stTabs').innerHTML=L.map((g,i)=>`<button type="button" data-i="${i}" class="${i?'':'on'}">${esc(g.title)}</button>`).join('');
+ $('stTrack').innerHTML=L.map(g=>`<article class="sl"><div class="sl-h"><h3>${esc(g.title)}</h3><p data-k="_st" data-tpl="${esc(g.subtitle||'')}">${esc(fill(g.subtitle||''))}</p>${g.proof?`<button type="button" class="pf" data-img="${esc(g.proof)}" aria-label="Переглянути скріншот статистики"><img decoding="async" src="${esc(g.proof)}" alt="" loading="lazy"><span>Переглянути оригінал ↗</span></button>`:''}</div><div class="sl-g">${g.items.map(i=>{const c=cl(i.delta||'');return `<div class="mt"><span>${esc(i.label)}</span><b data-v="${esc(i.value)}">${esc(i.value)}</b>${i.delta?`<em class="${c}">${c==='up'?'▲ ':c==='dn'?'▼ ':''}${esc(i.delta)}</em>`:''}</div>`}).join('')}</div></article>`).join('');
+ [...$('stTrack').children].forEach(a=>stIO.observe(a));fitMt();applySet()}
+$('stTabs').onclick=e=>{const b=e.target.closest('button');if(b&&$('stTrack').children[+b.dataset.i])$('stTrack').children[+b.dataset.i].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'})};
+document.addEventListener('click',e=>{const b=e.target.closest('.pf');if(b){$('pfi').src=b.dataset.img;$('pfd').showModal()}});
+$('pfx').onclick=()=>$('pfd').close();$('pfd').onclick=e=>{if(e.target===$('pfd'))$('pfd').close()};
+
+let APP=[{img:'assets/app.webp',cap:''}],act=0,cfH=false,cfV=true;
+function cfLay(){const el=$('cf'),n=APP.length,st=Math.min(104,el.clientWidth*.24);[...el.children].forEach((p,i)=>{let d=i-act;if(d>n/2)d-=n;if(d<-n/2)d+=n;const a=Math.abs(d);p.classList.toggle('on',d===0);p.style.cssText=`--x:${d*st};--s:${d===0?1.08:Math.max(.6,1-a*.1)};--z:${20-a};--o:${a>2?0:1};--b:${d===0?1:Math.max(.3,.62-a*.12)};pointer-events:${a>2?'none':'auto'}`});$('cfc').textContent=APP[act]?APP[act].cap:''}
+function renderCF(L){if(L.length&&L.length<3){const b=L.slice();while(L.length<3)L=L.concat(b)}APP=L;act=0;$('cf').innerHTML=L.map((s,i)=>`<button type="button" class="ap" data-i="${i}" aria-label="Екран додатка ${i+1}"><img decoding="async" src="${esc(s.img)}" alt="Екран додатка CARFORSALE.UA ${i+1}" loading="lazy"></button>`).join('');cfLay()}
+const cfEl=$('cf');
+cfEl.addEventListener('pointerover',e=>{const p=e.target.closest('.ap');if(p&&+p.dataset.i!==act){act=+p.dataset.i;cfLay()}});
+cfEl.addEventListener('click',e=>{const p=e.target.closest('.ap');if(p){act=+p.dataset.i;cfLay()}});
+cfEl.addEventListener('mouseenter',()=>cfH=true);cfEl.addEventListener('mouseleave',()=>cfH=false);
+new IntersectionObserver(([e])=>cfV=e.isIntersecting).observe(cfEl);
+setInterval(()=>{if(!RM&&!cfH&&cfV&&APP.length>1){act=(act+1)%APP.length;cfLay()}},3400);
+addEventListener('resize',cfLay);
+
+/* автопрокрутка відгуків */
+(()=>{const t=document.querySelector('.rv');if(!t)return;let hov=false,vis=true;new IntersectionObserver(([e])=>vis=e.isIntersecting).observe(t);
+['pointerenter','focusin','touchstart'].forEach(ev=>t.addEventListener(ev,()=>hov=true,{passive:true}));['pointerleave','focusout','touchend'].forEach(ev=>t.addEventListener(ev,()=>setTimeout(()=>hov=false,1800)));
+setInterval(()=>{if(hov||!vis||RM)return;const c=t.querySelector('.card');if(!c)return;if(t.scrollLeft+t.clientWidth>=t.scrollWidth-6)t.scrollTo({left:0});else t.scrollBy({left:c.offsetWidth+14})},4200)})();
+renderTariffs(TARIFFS);renderStats(STATS);renderCF(APP);ladder();orbs();
+
+/* ===== ПАРТНЕРИ, СТРІЧКА БРЕНДІВ, ІСТОРІЯ РОЗМІЩЕННЯ ===== */
+const okU=u=>/^https?:\/\//i.test(u||'')?u:'';
+let PT=[];const lim=()=>innerWidth<900?4:6;
+const pcIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');pcIO.unobserve(e.target)}}),{threshold:.12});
+function renderPartners(L){PT=L;const sec=$('partners'),g=$('ptGrid'),mb=$('ptMore');sec.hidden=!L.length;if(!L.length)return;
+ g.innerHTML=L.map((p,i)=>`<article class="pc" style="--i:${i%6}"><div class="pc-top"><span class="pc-logo">${p.logo?`<img decoding="async" src="${esc(p.logo)}" alt="" loading="lazy">`:`<b>${esc((p.name||'?').charAt(0))}</b>`}</span><div><h3>${esc(p.name)}</h3>${p.followers?`<span class="pc-f"><b>${esc(p.followers)}</b> підписників</span>`:''}</div></div>${p.description?`<p>${esc(p.description)}</p>`:''}${okU(p.link)?`<a class="btn b2 sm" href="${esc(p.link)}" target="_blank" rel="noopener">Перейти на сторінку ↗</a>`:''}</article>`).join('');
+ g.classList.remove('open');mb.hidden=L.length<=lim();mb.textContent=`Показати всіх партнерів (${L.length})`;
+ g.querySelectorAll('.pc').forEach(c=>RM?c.classList.add('in'):pcIO.observe(c))}
+$('ptMore').onclick=()=>{const g=$('ptGrid'),o=g.classList.toggle('open');$('ptMore').textContent=o?'Згорнути':`Показати всіх партнерів (${g.children.length})`;g.querySelectorAll('.pc').forEach((c,i)=>setTimeout(()=>c.classList.add('in'),i*40))};
+addEventListener('resize',()=>{if(PT.length)$('ptMore').hidden=PT.length<=lim()});
+$('lh').onclick=()=>{const p=$('lpart'),o=p.hidden;p.hidden=!o;$('lh').classList.toggle('on',o);if(o)p.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const BR_DEF=['BMW','Audi','Mercedes-Benz','Toyota','Volkswagen','Lexus','Nissan','Skoda','Honda','Mazda','Hyundai','Kia'].map(n=>({name:n}));
+function renderBrands(L){const sec=$('brands');sec.hidden=!L.length;if(!L.length)return;let R=L.slice();while(R.length<12)R=R.concat(L);
+ $('bmTr').innerHTML=R.concat(R).map(b=>`<span class="bm-i">${b.logo?`<img decoding="async" src="${esc(b.logo)}" alt="${esc(b.name)}" loading="lazy">`:esc(b.name)}</span>`).join('')}
+new IntersectionObserver(([e])=>$('brands').classList.toggle('vis',e.isIntersecting)).observe($('brands'));
+renderBrands(BR_DEF);
+
+/* ===== дані з бази (Supabase). Якщо config.js порожній або база недоступна, лишаються значення вище ===== */
+(()=>{const C=window.CFG;if(!C||!C.url)return;const H={apikey:C.key,Authorization:'Bearer '+C.key},g=t=>fetch(`${C.url}/rest/v1/${t}`,{headers:H}).then(r=>r.ok?r.json():Promise.reject());
+g('cars?select=*&active=eq.true&order=sort.asc,id.desc').then(d=>{CARS=d.map(r=>({n:r.title,p:r.price,c:r.city,t:r.phone,o:r.owner,d:r.description,img:r.image,id:r.id}));draw()}).catch(()=>{});
+g('settings?select=key,value').then(d=>{d.forEach(({key,value})=>SET[key]=value);applySet();if(TFL)renderTariffs(TFL)}).catch(()=>{});
+g('faq?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>{if(d.length){FAQ=d;renderFaq(FAQ)}}).catch(()=>{});
+g('team?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>renderTeam(d.map(r=>({name:r.name,role:r.role||'',desc:r.description||'',photo:r.photo||'',telegram:r.telegram,viber:r.viber,phone:r.phone,whatsapp:r.whatsapp})))).catch(()=>{});
+g('tariffs?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>{if(d.length)renderTariffs(d)}).catch(()=>{});
+g('stat_groups?select=*&active=eq.true&order=sort.asc,id.asc').then(async G=>{const I=await g('stat_items?select=*&active=eq.true&order=sort.asc,id.asc');renderStats(G.map(x=>({title:x.title,subtitle:x.subtitle,proof:x.proof,items:I.filter(i=>i.grp===x.title)})).filter(x=>x.items.length))}).catch(()=>{});
+g('app_screens?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>{if(d.length)renderCF(d.map(r=>({img:r.image,cap:r.caption||''})))}).catch(()=>{});
+g('partners?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>renderPartners(d)).catch(()=>{});
+g('brands?select=*&active=eq.true&order=sort.asc,id.asc').then(d=>renderBrands(d)).catch(()=>{});
+g('car_partners?select=car_id,partner_id,post_url').then(async L=>{const P=await g('partners?select=id,name,logo,link,followers&active=eq.true'),m=Object.fromEntries(P.map(p=>[p.id,p]));PL={};L.forEach(x=>{const pid=x.partner_id??x.partner;if(m[pid])(PL[x.car_id]=PL[x.car_id]||[]).push({...m[pid],post_url:x.post_url||''})})}).catch(()=>{});
+g('reviews?select=*&active=eq.true&order=sort.asc,id.desc').then(d=>{if(!d.length)return;document.querySelector('.rv').innerHTML=d.map(r=>`<div class="card"><div class="who"><i>${esc(r.name.charAt(0))}</i>${esc(r.name)}</div><span class="stars">${'★'.repeat(Math.min(5,Math.max(1,r.stars||5)))}</span><p>«${esc(r.text)}»</p></div>`).join('')}).catch(()=>{})})();
+</script>
+<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a");if(!a||!window.gtag)return;var h=a.getAttribute("href")||"",m=h.indexOf("tel:")==0?"phone":h.indexOf("t.me/Mr_carforsale")>-1?"telegram_manager":h.indexOf("mailto:")==0?"email":h.indexOf("instagram.com")>-1?"instagram":"";if(m)gtag("event","contact_click",{method:m,page_path:location.pathname})});</script></body>
+</html>
