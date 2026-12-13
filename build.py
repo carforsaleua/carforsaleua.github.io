@@ -61,6 +61,8 @@ FNAV = "".join(f'<a href="{u}">{n}</a>' for u, n in [("/cars/", "Каталог 
 STATS = '<div class="stats"><div class="st"><b>2,27 млн</b><span>Підписників</span></div><div class="st"><b>87 МЛН+</b><span>Охоплення</span></div><div class="st"><b>350₴</b><span>Оплата після публікації</span></div><div class="st"><b>100%</b><span>Без посередників</span></div></div>'
 def page(path, title, desc, h1, body, crumbs, schema=None, img=None, lead=None, tag="Онлайн продаж автомобілів в Україні"):
     url = SITE + path; img = img or SITE + "/assets/og.jpg"
+    if len(desc) > 160: desc = desc[:157].rsplit(" ", 1)[0].rstrip(",.;: ") + "…"
+    if len(title) > 60 and "|" in title: title = title.rsplit("|", 1)[0].strip()
     bc = ' › '.join(f'<a href="{u}">{e(n)}</a>' for u, n in [("/", "Головна")] + crumbs[:-1]) + " › " + e(crumbs[-1][1])
     ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (u, n) in enumerate([("/", "Головна")] + crumbs)]}] + ([schema] if schema else [])
     if lead is None: lead = "" if re.match(r"^/cars/\d", path) else desc
@@ -236,6 +238,20 @@ def notfound():
     src = os.path.join(OUT, "404-tmp", "index.html"); s = open(src, encoding="utf-8").read()
     s = re.sub(r'<link rel="canonical"[^>]*>', "", s); s = re.sub(r'<script type="application/ld\+json">.*?</script>', "", s, flags=re.S)
     s = s.replace("index,follow,max-image-preview:large", "noindex,follow"); open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(s); shutil.rmtree(os.path.join(OUT, "404-tmp"))
+INDEXNOW_KEY = "8d6ccb4b9b76464ce699defd6355abf6"
+def indexnow(new_urls):
+    """Повідомляє Bing та інші пошуковики про нові адреси (IndexNow). Помилки не зупиняють збірку."""
+    open(os.path.join(OUT, INDEXNOW_KEY + ".txt"), "w").write(INDEXNOW_KEY)
+    if not new_urls or MOCKDATA is not None: return
+    body = json.dumps({"host": "carforsaleua.com", "key": INDEXNOW_KEY, "keyLocation": f"{SITE}/{INDEXNOW_KEY}.txt", "urlList": [SITE + u for u in new_urls][:9000]}).encode()
+    try:
+        r = urllib.request.urlopen(urllib.request.Request("https://api.indexnow.org/IndexNow", data=body, headers={"Content-Type": "application/json; charset=utf-8"}), timeout=20)
+        print("IndexNow: надіслано", len(new_urls), "адрес, код", r.status)
+    except Exception as ex: print("IndexNow: не вдалося (не критично):", ex)
+def fit(*opts, n=60):
+    for o in opts:
+        if len(o) <= n: return o
+    return opts[-1][:n - 1].rsplit(" ", 1)[0] + "…"
 def cars_pages(cars):
     urls, cards = [], []
     for c in cars:
@@ -247,7 +263,7 @@ def cars_pages(cars):
         body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p class="pr">{e(c.get("price"))}</p><p class="k">{e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
                 f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p>')
         sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}} if pr else None
-        page(p, f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
+        page(p, fit(f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Купити {c['title']} {city} — {c.get('price')}", f"{c['title']} — {c.get('price')} | CARFORSALE.UA", f"{c['title']} — {c.get('price')}", c['title']), f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
         urls.append(p); cards.append(f'<a class="c" href="{p}"><img src="{e(img)}" alt="{e(c["title"])}" loading="lazy" width="300" height="300"><b>{e(c["title"])}</b><span>{e(c.get("price"))} · {e(c.get("city"))}</span></a>')
     os.makedirs(os.path.join(OUT, "cars"), exist_ok=True)
     json.dump({str(c["id"]): u for c, u in zip(cars, urls)}, open(os.path.join(OUT, "cars", "pages.json"), "w"), ensure_ascii=False)
@@ -256,7 +272,8 @@ def cars_pages(cars):
 
 if __name__ == "__main__":
     cars = load_cars(); shutil.rmtree(os.path.join(OUT, "cars"), ignore_errors=True)  # видалені авто зникають
+    sm = os.path.join(OUT, "sitemap.xml"); old = set(re.findall(r"<loc>https://carforsaleua.com(/[^<]*)</loc>", open(sm, encoding="utf-8").read())) if os.path.exists(sm) else set()
     urls = ["/"] + list(services()) + list(blog()) + list(reviews()) + cars_pages(cars); today = datetime.date.today().isoformat()
     open(os.path.join(OUT, "sitemap.xml"), "w", encoding="utf-8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n")
-    notfound()
+    notfound(); indexnow([u for u in urls if u not in old])
     print(f"OK: {len(cars)} авто, {len(urls)} URL у sitemap")
