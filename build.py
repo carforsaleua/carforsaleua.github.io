@@ -54,6 +54,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}footer nav a{color:var(--m);
 @media(max-width:1180px){.hd .btn.o{display:none}}@media(max-width:860px){.hd .w{gap:10px;padding:10px 20px;flex-wrap:wrap}.hd nav{margin-left:0}.br{margin-right:auto;font-size:18px;gap:9px}.br img{width:38px;height:38px}.hd .btn{padding:9px 16px;font-size:13px}.hd nav{order:3;width:100%;overflow-x:auto;gap:16px;padding:4px 0 8px;white-space:nowrap}.dd>button{display:none}
 .dm{display:block!important;position:static;padding:0}.dm div{display:flex;gap:16px;background:none;border:0;padding:0;min-width:0}.dm a{padding:0}.hd .btn.o{display:none}.hero{padding:34px 0 28px}}"""
 NAV = [("/cars/", "Авто"), ("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok"), ("/tariffs/", "Тарифи"), ("/blog/", "Блог"), ("/reviews/", "Відгуки"), ("/faq/", "Питання"), ("/about/", "Про нас")]
+CSS += """.cp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}.cimg img{width:100%;height:auto;border-radius:18px;border:1px solid var(--ln)}
+.cpr{font:800 clamp(28px,4vw,38px)/1.1 Montserrat,Inter,sans-serif;color:#ff3b47}.cloc{display:flex;align-items:center;gap:7px;color:var(--m);margin:6px 0 4px}.cloc svg,.sp1 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.cloc svg{width:18px;height:18px;color:#ff4d5a;flex:none}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.sp1{display:flex;align-items:center;gap:11px;min-width:0;padding:10px 12px;border:1px solid var(--ln);border-radius:14px;background:#111114}
+.sp1 i{flex:none;width:38px;height:38px;border-radius:11px;border:1px solid #6a1119;background:rgba(225,29,42,.1);display:grid;place-items:center;color:#ff4d5a}.sp1 svg{width:20px;height:20px}.sp1 div{min-width:0}
+.sp1 small{display:block;color:var(--m);font-size:11px;text-transform:uppercase;letter-spacing:.05em;line-height:1.2}.sp1 span{display:block;font:700 15px/1.3 Inter,sans-serif;overflow-wrap:anywhere}.sp1.v span{font:600 12px/1.3 ui-monospace,Menlo,monospace}.cdesc p{margin:0 0 8px;max-width:800px}
+@media(max-width:860px){.cp{grid-template-columns:1fr}}"""
 FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,700;0,800;1,800&display=swap"
 SOC = [("/prodazh-avto-instagram/", "Instagram"), ("/prodazh-avto-facebook/", "Facebook"), ("/prodazh-avto-telegram/", "Telegram"), ("/prodazh-avto-tiktok/", "TikTok")]
 HNAV = '<a href="/cars/">Каталог</a><span class="dd"><button type="button">Соцмережі ▾</button><span class="dm"><div>' + "".join(f'<a href="{u}">{n}</a>' for u, n in SOC) + '</div></span></span><a href="/tariffs/">Тарифи</a><a href="/blog/">Блог</a><a href="/reviews/">Відгуки</a><a href="/faq/">Питання</a><a href="/about/">Про нас</a>'
@@ -252,19 +258,63 @@ def fit(*opts, n=60):
     for o in opts:
         if len(o) <= n: return o
     return opts[-1][:n - 1].rsplit(" ", 1)[0] + "…"
+
+SPI = {"year": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M8 3v4M16 3v4M3 10h18\"/>", "mileage": "<path d=\"M4 18a9 9 0 1 1 16 0\"/><path d=\"M12 14l4-5\"/><circle cx=\"12\" cy=\"14\" r=\"1\"/>", "engine": "<path d=\"M3 11h2M19 11h2M6 8h3l1-2h5l1 2h2v10H6z\"/><path d=\"M10 13h4\"/>", "fuel": "<path d=\"M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M4 21h12M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3\"/><path d=\"M8 8h4\"/>", "gearbox": "<circle cx=\"6\" cy=\"6\" r=\"2\"/><circle cx=\"18\" cy=\"6\" r=\"2\"/><circle cx=\"6\" cy=\"18\" r=\"2\"/><path d=\"M6 8v8M18 8v3a2 2 0 0 1-2 2H6\"/>", "drive": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v6M12 15v6M3 12h6M15 12h6\"/>", "color": "<path d=\"M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a4 4 0 0 0 4-4c0-5-4.5-10-9-10z\"/><circle cx=\"8\" cy=\"11\" r=\"1\"/><circle cx=\"12\" cy=\"7.5\" r=\"1\"/><circle cx=\"16\" cy=\"11\" r=\"1\"/>", "vin": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10v4M10 10v4M13 10v4M17 10v4\"/>", "pin": "<path d=\"M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>"}
+SPK = ["Рік", "Пробіг", "Розташування", "Двигун", "Паливо", "Коробка передач", "Привід", "Колір", "VIN"]
+SPL = [("Рік", "year", "Рік"), ("Пробіг", "mileage", "Пробіг"), ("Двигун", "engine", "Двигун"), ("Паливо", "fuel", "Паливо"), ("Коробка передач", "gearbox", "Коробка"), ("Привід", "drive", "Привід"), ("Колір", "color", "Колір"), ("VIN", "vin", "VIN")]
+def parse_spec(desc):
+    """Розбирає опис на характеристики (Рік:, Пробіг: …) і вільний текст власника. Дзеркало JS-функції parseSpec на головній."""
+    rx = re.compile(r"^(%s)\s*:\s*(.*)$" % "|".join(SPK), re.I); sp, rest = {}, []
+    for line in str(desc or "").split("\n"):
+        if not line.strip(): rest.append(""); continue
+        for part in re.split(r"(?=(?:%s)\s*:)" % "|".join(SPK), line, flags=re.I):
+            m = rx.match(part.strip())
+            if m:
+                k = next(x for x in SPK if x.lower() == m.group(1).lower())
+                if m.group(2).strip(): sp[k] = m.group(2).strip()
+            elif part.strip(): rest.append(part.strip())
+    return sp, re.sub(r"\n{3,}", "\n\n", "\n".join(rest).strip("\n"))
+def norm_km(v):
+    v = v.strip().rstrip(".")
+    if re.fullmatch(r"\d+([.,]\d+)?", v): return v.replace(",", ".") + " тис. км"
+    v = re.sub(r"(\d)\s*тис\.?\s*км\.?", r"\1 тис. км", v, flags=re.I); return re.sub(r"(\d)\s*км\.?$", r"\1 км", v, flags=re.I)
+def km_value(v):
+    v = v.lower().replace(",", ".")
+    if "тис" in v: m = re.search(r"\d+(?:\.\d+)?", v); return int(float(m.group()) * 1000) if m else None
+    if "км" in v: d = re.sub(r"\D", "", v); return int(d) if d else None
+    return int(float(v) * 1000) if re.fullmatch(r"\d+(\.\d+)?", v.strip()) else None
+def fmt_price(p):
+    p = str(p or "").strip(); dg = re.sub(r"\D", "", p)
+    if not dg: return p
+    cur = "€" if "€" in p else "₴" if ("₴" in p or "грн" in p.lower()) else "$"
+    return f"{int(dg):,}".replace(",", "\u00a0") + "\u00a0" + cur
+def tile(key, label, val): return f'<div class="sp1{" v" if key == "vin" else ""}"><i><svg viewBox="0 0 24 24">{SPI[key]}</svg></i><div><small>{e(label)}</small><span>{e(val)}</span></div></div>'
 def cars_pages(cars):
     urls, cards = [], []
     for c in cars:
         p = f"/cars/{c['id']}-{slug(c['title'])}/"; img = c.get("image") or ""; img = img if img.startswith("http") else (SITE + "/" + img.lstrip("/") if img else "")
         pr = re.sub(r"[^\d]", "", str(c.get("price") or "")); cur = "USD" if "$" in str(c.get("price")) else "UAH"
         ph = re.sub(r"[^\d+]", "", str(c.get("phone") or "")); city = re.sub(r"\s*\(.*", "", str(c.get("city") or "")).replace("м.", "").strip()
-        txt = "".join(f"<p>{e(l)}</p>" for l in str(c.get("description") or "").split("\n") if l.strip())
-        short = re.sub(r"\s+", " ", str(c.get("description") or ""))[:110].strip()
-        body = (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="900" fetchpriority="high"><p class="pr">{e(c.get("price"))}</p><p class="k">{e(c.get("city"))}</p>{txt}' + where_html(c['id']) +
-                f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p>')
-        sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}} if pr else None
-        page(p, fit(f"Купити {c['title']} {city} — {c.get('price')} | CARFORSALE.UA", f"Купити {c['title']} {city} — {c.get('price')}", f"{c['title']} — {c.get('price')} | CARFORSALE.UA", f"{c['title']} — {c.get('price')}", c['title']), f"Продаж {c['title']}, {city}, {c.get('price')}. {short}. Прямий телефон власника без посередників.", f"{c['title']} — {c.get('price')}", body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
-        urls.append(p); cards.append(f'<a class="c" href="{p}"><img src="{e(img)}" alt="{e(c["title"])}" loading="lazy" width="300" height="300"><b>{e(c["title"])}</b><span>{e(c.get("price"))} · {e(c.get("city"))}</span></a>')
+        sp, rest = parse_spec(c.get("description")); pf = fmt_price(c.get("price")).replace("\u00a0", " ")
+        loc = str(c.get("city") or sp.get("Розташування") or ""); locline = ("Продаж: " + loc if re.search("обл", loc, re.I) else "Продаж у м. " + loc) if loc else ""
+        tiles = "".join(tile(k2, lab, norm_km(sp[k]) if k == "Пробіг" else sp[k]) for k, k2, lab in SPL if sp.get(k))
+        txt = "".join(f"<p>{e(l)}</p>" for l in rest.split("\n") if l.strip())
+        facts = ", ".join(x for x in [(sp.get("Рік", "") + " р.") if sp.get("Рік") else "", norm_km(sp["Пробіг"]) if sp.get("Пробіг") else "", sp.get("Двигун", ""), sp.get("Коробка передач", "")] if x)
+        short = (facts or re.sub(r"\s+", " ", rest)[:110].strip()).rstrip(".")
+        body = ('<div class="cp"><div class="cimg">' + (f'<img src="{e(img)}" alt="{e(c["title"])} — продаж {e(city)}" width="900" height="675" fetchpriority="high">' if img else "") + '</div><div class="cinfo">'
+                + (f'<div class="cpr">{e(pf)}</div>' if pr else "") + (f'<div class="cloc"><svg viewBox="0 0 24 24">{SPI["pin"]}</svg><span>{e(locline)}</span></div>' if locline else "")
+                + (f'<div class="spec">{tiles}</div>' if tiles else "") + f'<p><a class="btn" href="tel:{e(ph)}">Зателефонувати {e(c.get("owner"))}</a><a class="btn o" href="/cars/">Усі авто</a></p></div></div>'
+                + (f'<h2>Опис від власника</h2><div class="cdesc">{txt}</div>' if txt else "") + where_html(c["id"]))
+        sch = None
+        if pr:
+            sch = {"@context": "https://schema.org", "@type": "Car", "name": c["title"], "image": img, "description": short, "offers": {"@type": "Offer", "price": pr, "priceCurrency": cur, "availability": "https://schema.org/InStock", "url": SITE + p}}
+            if re.fullmatch(r"(19|20)\d\d", sp.get("Рік", "")): sch["vehicleModelDate"] = sp["Рік"]
+            if sp.get("Пробіг") and km_value(norm_km(sp["Пробіг"])) is not None: sch["mileageFromOdometer"] = {"@type": "QuantitativeValue", "value": km_value(norm_km(sp["Пробіг"])), "unitCode": "KMT"}
+            for k, prop in (("Колір", "color"), ("Коробка передач", "vehicleTransmission"), ("Привід", "driveWheelConfiguration"), ("Паливо", "fuelType")):
+                if sp.get(k): sch[prop] = sp[k]
+            if sp.get("Двигун"): sch["vehicleEngine"] = {"@type": "EngineSpecification", "name": sp["Двигун"]}
+        page(p, fit(f"Купити {c['title']} {city} — {pf} | CARFORSALE.UA", f"Купити {c['title']} {city} — {pf}", f"{c['title']} — {pf} | CARFORSALE.UA", f"{c['title']} — {pf}", c['title']), f"Продаж {c['title']}, {city}, {pf}. {short}. Прямий телефон власника без посередників.", c["title"], body, [("/cars/", "Авто"), (p, c["title"])], sch, img or None)
+        urls.append(p); cards.append(f'<a class="c" href="{p}"><img src="{e(img)}" alt="{e(c["title"])}" loading="lazy" width="300" height="300"><b>{e(c["title"])}</b><span><b style="display:inline;color:#ff3b47">{e(pf)}</b> · {e(c.get("city"))}</span></a>')
     os.makedirs(os.path.join(OUT, "cars"), exist_ok=True)
     json.dump({str(c["id"]): u for c, u in zip(cars, urls)}, open(os.path.join(OUT, "cars", "pages.json"), "w"), ensure_ascii=False)
     page("/cars/", "Купити авто від власника в Україні без посередників | CARFORSALE.UA", "Актуальні оголошення про продаж авто від власників по всій Україні. Прямі телефони без комісій і посередників.", "Авто у продажу без посередників",
